@@ -1,10 +1,19 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { App } from './App.tsx';
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import { App, pageFromHash, preload } from './App.tsx';
 import './styles.css';
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!;
+const siteData = document.getElementById('site-data');
+if (siteData) {
+  for (const [name, data] of Object.entries(JSON.parse(siteData.textContent!) as Record<string, unknown>)) preload(name, data);
+}
+const app = (
   <StrictMode>
     <App />
-  </StrictMode>,
+  </StrictMode>
 );
+// The built page comes with the overview prerendered. On another page, or without prerendering (npm run dev), the app
+// renders from scratch, replacing whatever the page holds.
+if (siteData && pageFromHash() === 'overview') hydrateRoot(root, app);
+else createRoot(root).render(app);

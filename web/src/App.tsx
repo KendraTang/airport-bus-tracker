@@ -4,16 +4,27 @@ import type { Overview, RawTrips, Stop, Summary } from '../../src/export/types.t
 type Load<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T };
 type Page = 'overview' | 'raw';
 
-const taipeiTime = new Intl.DateTimeFormat('zh-TW', {
-  timeZone: 'Asia/Taipei',
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  hourCycle: 'h23',
-});
+// Y/M/D HH:MM in Taipei time. Built by hand rather than with Intl, whose output differs between Node and browsers and
+// would not match the prerendered page.
+function taipeiTime(iso: string): string {
+  const t = new Date(Date.parse(iso) + 8 * 3600_000).toISOString();
+  return `${t.slice(0, 4)}/${Number(t.slice(5, 7))}/${Number(t.slice(8, 10))} ${t.slice(11, 16)}`;
+}
+
+// Data written into the page when it was prerendered (see src/cli/prerender.ts), so the first render needs no fetch
+// and matches the HTML.
+const preloaded = new Map<string, unknown>();
+
+export function preload(name: string, data: unknown): void {
+  preloaded.set(name, data);
+}
 
 function useJson<T>(name: string): Load<T> {
-  const [load, setLoad] = useState<Load<T>>({ state: 'loading' });
+  const [load, setLoad] = useState<Load<T>>(() =>
+    preloaded.has(name) ? { state: 'ready', data: preloaded.get(name) as T } : { state: 'loading' },
+  );
   useEffect(() => {
+    if (preloaded.has(name)) return;
     fetch(`${import.meta.env.BASE_URL}data/${name}`)
       .then((res) => {
         if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
@@ -25,7 +36,8 @@ function useJson<T>(name: string): Load<T> {
   return load;
 }
 
-const pageFromHash = (): Page => (location.hash === '#/raw' ? 'raw' : 'overview');
+// Prerendering has no location and always renders the overview.
+export const pageFromHash = (): Page => (typeof location !== 'undefined' && location.hash === '#/raw' ? 'raw' : 'overview');
 
 export function App() {
   const [page, setPage] = useState<Page>(pageFromHash);
@@ -38,7 +50,7 @@ export function App() {
 
   return (
     <main>
-      <h1>1960 班次紀錄</h1>
+      <h1>1960 機場巴士班次紀錄</h1>
       <nav>
         <a href="#/" aria-current={page === 'overview' ? 'page' : undefined}>
           班次概況
@@ -47,7 +59,7 @@ export function App() {
           原始紀錄
         </a>
         {summary.state === 'ready' && summary.data.lastUpdatedAt && (
-          <span className="updated">最後更新 {taipeiTime.format(new Date(summary.data.lastUpdatedAt))}</span>
+          <span className="updated">最後更新 {taipeiTime(summary.data.lastUpdatedAt)}</span>
         )}
       </nav>
       {page === 'overview' ? <OverviewPage /> : <RawPage />}
@@ -137,7 +149,9 @@ function fromPreviousText({ min, max }: NonNullable<OverviewStop['fromPrevious']
 
 function OverviewPage() {
   const load = useJson<Overview>('overview.json');
-  const [query, setQueryState] = useState<Query>(loadQuery);
+  // The saved query is read after the first render, which has to match the prerendered page.
+  const [query, setQueryState] = useState<Query>(NO_QUERY);
+  useEffect(() => setQueryState(loadQuery()), []);
   const setQuery = (q: Query) => {
     setQueryState(q);
     saveQuery(q);

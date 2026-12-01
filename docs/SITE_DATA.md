@@ -4,6 +4,8 @@
 
 所有時間都是台灣時間（`Asia/Taipei`）。
 
+`npm run build` 會把首頁（班次概況）預先渲染成靜態 HTML，並把 `summary.json` 與 `overview.json` 的內容一起寫進頁面，讓搜尋引擎不必執行 JavaScript 就看得到所有班次，也另外產生 `sitemap.xml`（`src/cli/prerender.ts`）。`raw-trips.json` 仍在開啟原始紀錄頁時才讀取。
+
 ## summary.json
 
 收集狀態。網站目前只用 `lastUpdatedAt`。

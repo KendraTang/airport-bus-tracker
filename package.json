@@ -10,7 +10,7 @@
     "collect": "node src/cli/collect.ts",
     "export": "node src/cli/export.ts",
     "dev": "npm run export && vite web",
-    "build": "npm run export && vite build web",
+    "build": "npm run export && vite build web && vite build web --ssr src/prerender.tsx --outDir dist-ssr && node src/cli/prerender.ts",
     "test": "node --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p web"
   },
