@@ -17,7 +17,7 @@ mkdirSync(PATHS.siteDataDir, { recursive: true });
 writeFileSync(join(PATHS.siteDataDir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
 console.log(`exported summary: last updated ${summary.lastUpdatedAt ?? 'never'}`);
 
-const stopList = (stops: readonly Stop[]) => stops.map(({ seq, stopUID, name, boarding }) => ({ seq, stopUID, name, boarding }));
+const stopList = (stops: readonly Stop[]) => stops.map(({ seq, stopUID, name, nameEn, boarding }) => ({ seq, stopUID, name, nameEn, boarding }));
 const directions: TripDirection[] = [
   { direction: ROUTE.direction, name: '往機場', stops: stopList(ROUTE.stops), timetable: TIMETABLE[ROUTE.direction]! },
   { direction: 1, name: '往市府轉運站', stops: stopList(ROUTE.returnStops), timetable: TIMETABLE[1]! },

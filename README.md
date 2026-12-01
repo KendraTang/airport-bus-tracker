@@ -1,6 +1,6 @@
 # 1960 機場巴士班次紀錄
 
-**網站：<https://kendratang.github.io/airport-bus-tracker/>**
+**網站：<https://kendratang.github.io/airport-bus-tracker/>**（English: <https://kendratang.github.io/airport-bus-tracker/en/>）
 
 大有巴士 1960（市府轉運站－桃園機場）每一班車在每一站的實際到站與離站時間。資料由本專案從交通部 TDX 公車動態自行收集，每天記錄首班車，每 6 天記錄一次兩個方向的所有班次。非官方資料。
 

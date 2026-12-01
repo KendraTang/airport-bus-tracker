@@ -4,7 +4,7 @@
 
 所有時間都是台灣時間（`Asia/Taipei`）。
 
-`npm run build` 會把首頁（班次概況）預先渲染成靜態 HTML，並把 `summary.json` 與 `overview.json` 的內容一起寫進頁面，讓搜尋引擎不必執行 JavaScript 就看得到所有班次，也另外產生 `sitemap.xml`（`src/cli/prerender.ts`）。`raw-trips.json` 仍在開啟原始紀錄頁時才讀取。
+網站有中文（`/`）與英文（`/en/`）兩頁，讀取同一份資料；介面文字在 `web/src/text.ts`，英文站名來自 `stops[].nameEn`。`npm run build` 會把兩頁的班次概況預先渲染成靜態 HTML，並把 `summary.json` 與 `overview.json` 的內容一起寫進頁面，讓搜尋引擎不必執行 JavaScript 就看得到所有班次；另外產生列出兩頁、互相標為翻譯（`hreflang`）的 `sitemap.xml`（`src/cli/prerender.ts`）。`raw-trips.json` 仍在開啟原始紀錄頁時才讀取。
 
 ## summary.json
 
@@ -27,7 +27,7 @@
     {
       "direction": 0,
       "name": "往機場",
-      "stops": [{ "seq": 1, "stopUID": "THB289789", "name": "市府轉運站", "boarding": "board" }],
+      "stops": [{ "seq": 1, "stopUID": "THB289789", "name": "市府轉運站", "nameEn": "Taipei City Hall Bus Station", "boarding": "board" }],
       "trips": [
         {
           "scheduled": "04:40",
@@ -46,6 +46,7 @@
 | 欄位 | 說明 |
 |---|---|
 | `directions` | `0` 往機場（6 站）、`1` 往市府轉運站（9 站） |
+| `stops[].nameEn` | 英文站名，來自 StopOfRoute 的 `StopName.En`，英文版網頁使用 |
 | `stops[].boarding` | `board` 只能上車、`alight` 只能下車，來自 StopOfRoute 的 `StopBoarding`（`docs/api-tests/2026-10-29/stopOfRoute.json`）。1960 沒有可上可下的站：往機場前 4 站上車、機場 2 站下車；往市府轉運站機場 2 站上車、其餘下車 |
 | `trips` | 時刻表上的每一班，依時刻表順序；`scheduled` 為表定的首站發車時間 |
 | `trips[].stops` | 與 `stops` 一一對應。`earliest` 為各天到站時間中最早的，`latest` 為各天離站時間中最晚的，`count` 為這一站有紀錄的天數。起站另外納入該班的實際發車時間（`TripStartTime`，每筆紀錄都有），`earliest` 也納入表定發車時間，因為起站的到站與發車事件都常漏記。`fromPrevious` 為從前一站離站到這一站到站的最短（`min`，無條件捨去）與最長（`max`，無條件進位）時間，以分鐘為單位，`count` 為兩個事件都有紀錄的天數；起站或沒有這樣的日子時為 `null`。沒有任何紀錄時整格為 `null` |

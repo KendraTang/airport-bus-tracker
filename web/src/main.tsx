@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { App, pageFromHash, preload } from './App.tsx';
+import { langOfPage } from './text.ts';
 import './styles.css';
 
 const root = document.getElementById('root')!;
@@ -10,7 +11,7 @@ if (siteData) {
 }
 const app = (
   <StrictMode>
-    <App />
+    <App lang={langOfPage(document.documentElement.lang)} />
   </StrictMode>
 );
 // The built page comes with the overview prerendered. On another page, or without prerendering (npm run dev), the app

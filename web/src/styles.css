@@ -142,6 +142,38 @@ small.departure {
   color: var(--muted);
 }
 
+/* English stop names and notes in cells are long; let them wrap rather than widen the column. Chinese ones stay on one
+   line, since they would break between any two characters. */
+:lang(en) .trips th,
+:lang(en) .trips td small {
+  white-space: normal;
+}
+
+nav .language {
+  font-size: 0.75rem;
+}
+
+.language-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+
+.language-hint button {
+  margin-left: auto;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
 .trips th small.boarding {
   display: block;
   font-size: 0.7rem;

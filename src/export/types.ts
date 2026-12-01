@@ -15,6 +15,7 @@ export interface Stop {
   seq: number;
   stopUID: string;
   name: string;
+  nameEn: string;
   // Every 1960 stop is boarding only or alighting only.
   boarding: 'board' | 'alight';
 }

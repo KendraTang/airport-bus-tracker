@@ -1,5 +1,6 @@
-import { useEffect, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Overview, RawTrips, Stop, Summary } from '../../src/export/types.ts';
+import { LANG_PATH, LANG_TAG, LangContext, TEXT, useLang, useText, type Lang } from './text.ts';
 
 type Load<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T };
 type Page = 'overview' | 'raw';
@@ -39,7 +40,16 @@ function useJson<T>(name: string): Load<T> {
 // Prerendering has no location and always renders the overview.
 export const pageFromHash = (): Page => (typeof location !== 'undefined' && location.hash === '#/raw' ? 'raw' : 'overview');
 
-export function App() {
+export function App({ lang }: { lang: Lang }) {
+  return (
+    <LangContext value={lang}>
+      <Site />
+    </LangContext>
+  );
+}
+
+function Site() {
+  const t = useText();
   const [page, setPage] = useState<Page>(pageFromHash);
   useEffect(() => {
     const onChange = () => setPage(pageFromHash());
@@ -50,30 +60,102 @@ export function App() {
 
   return (
     <main>
-      <h1>1960 機場巴士班次紀錄</h1>
+      <LanguageHint />
+      <h1>{t.title}</h1>
       <nav>
         <a href="#/" aria-current={page === 'overview' ? 'page' : undefined}>
-          班次概況
+          {t.overviewTab}
         </a>
         <a href="#/raw" aria-current={page === 'raw' ? 'page' : undefined}>
-          原始紀錄
+          {t.rawTab}
         </a>
         {summary.state === 'ready' && summary.data.lastUpdatedAt && (
-          <span className="updated">最後更新 {taipeiTime(summary.data.lastUpdatedAt)}</span>
+          <span className="updated">{t.updated(taipeiTime(summary.data.lastUpdatedAt))}</span>
         )}
+        <LanguageLink />
       </nav>
       {page === 'overview' ? <OverviewPage /> : <RawPage />}
     </main>
   );
 }
 
-function Loading<T>({ load, children }: { load: Load<T>; children: (data: T) => ReactNode }) {
-  if (load.state === 'loading') return <p className="note">載入中⋯</p>;
-  if (load.state === 'error') return <p className="error">資料載入失敗（{load.message}）</p>;
-  return <>{children(load.data)}</>;
+// The language the reader picked, by following a link to a page or by dismissing the hint on one.
+const LANG_CHOICE_KEY = 'language-choice';
+
+function loadLangChoice(): Lang | null {
+  try {
+    const choice = localStorage.getItem(LANG_CHOICE_KEY);
+    return choice === 'zh' || choice === 'en' ? choice : null;
+  } catch {
+    return null;
+  }
 }
 
-const shortStopName = (name: string) => name.replace('桃園機場', '');
+function saveLangChoice(lang: Lang): void {
+  try {
+    localStorage.setItem(LANG_CHOICE_KEY, lang);
+  } catch {
+    // Without storage the hint may show again.
+  }
+}
+
+const otherLang = (lang: Lang): Lang => (lang === 'zh' ? 'en' : 'zh');
+const langHref = (lang: Lang) => `${import.meta.env.BASE_URL}${LANG_PATH[lang]}`;
+
+// Goes to the same view (overview or raw records) on the other language's page.
+function switchLang(e: MouseEvent, lang: Lang) {
+  e.preventDefault();
+  saveLangChoice(lang);
+  location.href = langHref(lang) + location.hash;
+}
+
+function LanguageLink() {
+  const other = otherLang(useLang());
+  return (
+    <a className="language" href={langHref(other)} hrefLang={LANG_TAG[other]} lang={LANG_TAG[other]} onClick={(e) => switchLang(e, other)}>
+      {TEXT[other].languageName}
+    </a>
+  );
+}
+
+// Offers the other language to readers whose browser prefers it, until they pick one. Pages are never redirected, so
+// search engines see both. Decided after the first render, which has to match the prerendered page.
+function LanguageHint() {
+  const lang = useLang();
+  const other = otherLang(lang);
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const prefersZh = navigator.languages.some((l) => l.toLowerCase().startsWith('zh'));
+    setShow(loadLangChoice() === null && (other === 'zh') === prefersZh);
+  }, [other]);
+  if (!show) return null;
+  const hint = TEXT[other].hint;
+  return (
+    <p className="language-hint" lang={LANG_TAG[other]}>
+      {hint.text}{' '}
+      <a href={langHref(other)} hrefLang={LANG_TAG[other]} onClick={(e) => switchLang(e, other)}>
+        {hint.action}
+      </a>
+      <button
+        type="button"
+        aria-label={hint.dismiss}
+        onClick={() => {
+          saveLangChoice(lang);
+          setShow(false);
+        }}
+      >
+        ×
+      </button>
+    </p>
+  );
+}
+
+function Loading<T>({ load, children }: { load: Load<T>; children: (data: T) => ReactNode }) {
+  const t = useText();
+  if (load.state === 'loading') return <p className="note">{t.loading}</p>;
+  if (load.state === 'error') return <p className="error">{t.loadFailed(load.message)}</p>;
+  return <>{children(load.data)}</>;
+}
 
 // Row and column of the cell under the mouse, or of the cell last tapped (or clicked) to pin it. Hovering wins while
 // the mouse is over the table; touch screens have no hover, so a tap pins the cell and a second tap releases it.
@@ -143,11 +225,8 @@ function Range({ stop, boarding }: { stop: OverviewStop; boarding: Stop['boardin
   );
 }
 
-function fromPreviousText({ min, max }: NonNullable<OverviewStop['fromPrevious']>): string {
-  return `距前站約 ${min === max ? min : `${min}～${max}`} 分鐘`;
-}
-
 function OverviewPage() {
+  const t = useText();
   const load = useJson<Overview>('overview.json');
   // The saved query is read after the first render, which has to match the prerendered page.
   const [query, setQueryState] = useState<Query>(NO_QUERY);
@@ -169,27 +248,27 @@ function OverviewPage() {
           <>
             <div className="query">
               <label>
-                方向
+                {t.direction}
                 <select
                   value={direction?.direction ?? ''}
                   onChange={(e) => setQuery({ ...NO_QUERY, direction: e.target.value === '' ? null : Number(e.target.value) })}
                 >
-                  <option value="">全部</option>
+                  <option value="">{t.all}</option>
                   {overview.directions.map((d) => (
                     <option key={d.direction} value={d.direction}>
-                      {d.name}
+                      {t.directionName(d.direction)}
                     </option>
                   ))}
                 </select>
               </label>
               <label>
-                班次
+                {t.trip}
                 <select
                   value={trip?.scheduled ?? ''}
                   disabled={!direction}
                   onChange={(e) => setQuery({ ...query, scheduled: e.target.value || null })}
                 >
-                  <option value="">全部</option>
+                  <option value="">{t.all}</option>
                   {direction?.trips.map((t) => (
                     <option key={t.scheduled} value={t.scheduled}>
                       {t.scheduled}
@@ -198,39 +277,40 @@ function OverviewPage() {
                 </select>
               </label>
               <label>
-                站名
+                {t.stop}
                 <select value={stop?.stopUID ?? ''} disabled={!direction} onChange={(e) => setQuery({ ...query, stopUID: e.target.value || null })}>
-                  <option value="">全部</option>
+                  <option value="">{t.all}</option>
                   {direction?.stops.map((s) => (
                     <option key={s.stopUID} value={s.stopUID}>
-                      {s.name}
+                      {t.stopName(s)}
                     </option>
                   ))}
                 </select>
               </label>
               {(direction || trip || stop) && (
                 <button type="button" onClick={() => setQuery(NO_QUERY)}>
-                  清除
+                  {t.clear}
                 </button>
               )}
             </div>
             {result !== undefined && (
               <p className="result">
-                {trip!.scheduled} 班在{stop!.name}：
+                {t.resultLead(trip!.scheduled, t.stopName(stop!))}
                 {result ? (
                   <>
                     <strong>
                       <Range stop={result} boarding={stop!.boarding} />
                     </strong>
-                    <small>（{result.count} 筆）</small>
+                    <small>{t.paren(t.records(result.count))}</small>
                     {stop!.boarding === 'board' && result.fromPrevious && (
                       <small className="from-previous">
-                        {fromPreviousText(result.fromPrevious)}（{result.fromPrevious.count} 筆）
+                        {t.fromPrevious(result.fromPrevious.min, result.fromPrevious.max)}
+                        {t.paren(t.records(result.fromPrevious.count))}
                       </small>
                     )}
                   </>
                 ) : (
-                  '沒有紀錄'
+                  t.noRecords
                 )}
               </p>
             )}
@@ -238,24 +318,9 @@ function OverviewPage() {
               <OverviewTable key={d.direction} direction={d} scheduled={trip?.scheduled ?? null} stopIndex={stopIndex >= 0 ? stopIndex : null} />
             ))}
             <ul className="notes">
-              <li>資料來自 TDX 公車動態的進出站事件（A2），由本專案自行收集，不含第三方 App 的抄錄紀錄。</li>
-              <li>每格是這班車在這一站出現過的時間範圍：從歷來最早的到站，到歷來最晚的離站；下方是這一站的紀錄筆數，每天最多一筆。時間捨去秒數。</li>
-              <li>上車站最好在範圍開頭以前到站，下車站最晚在範圍結尾抵達，所以另一端以淡色顯示。</li>
-              <li>上車站的「距前站」是從前一站離站到這一站到站，歷來最短到最長的時間，以整分鐘往外取整：看到車子從前一站離站時，至少還有最短的那麼久。只計算兩個事件都有紀錄的日子，樣本通常比筆數少。</li>
-              <li>起站的到站與發車事件都常漏記，所以起站另外納入 TDX 記錄的實際發車時間與表定時間；實際提早發車時，會顯示比表定更早的時間。</li>
-              <li>某天漏記某一站時，以前後站推得範圍：車子到下一站之前一定先經過這一站，所以每站的最早時間不晚於後面各站，最晚時間不早於前面各站。</li>
-              <li>
-                TDX 每台車只保留最新的一筆事件，車輛通常在兩分鐘內離站，到站事件常在被查到之前就被離站事件取代。某天只記到其中一個時，以它代替另一個；以離站代替時，那天實際抵達得更早。
-              </li>
-              <li>沒有紀錄的格子以「—」表示，不做推算。</li>
-              <li>
-                班次以表定發車時間辨識：實際發車時間與表定相差 20 分鐘以內，就算那一班。
-                {overview.unmatched > 0 && `另有 ${overview.unmatched} 班對不到表定班次，未列入。`}
-              </li>
-              <li>首班車幾乎每天都有紀錄；其他班次主要來自每 6 天一次的全天收集，筆數較少，最早與最晚時間也較不可靠。</li>
-              <li>平日與假日合併計算。目前首班車在平日與週末沒有明顯差異；其他班次的週末全天資料只有一天，還無法比較。</li>
-              <li>午夜後的時間以 24 時以上表示，例如 25:15 是隔天凌晨 01:15，仍算在前一天的班次。</li>
-              <li>查詢條件存在這個瀏覽器裡，下次開啟時沿用。</li>
+              {t.overviewNotes(overview.unmatched).map((note) => (
+                <li key={note}>{note}</li>
+              ))}
             </ul>
           </>
         );
@@ -266,20 +331,21 @@ function OverviewPage() {
 
 // One direction of the overview, narrowed to one trip and one stop when the query names them.
 function OverviewTable({ direction: d, scheduled, stopIndex }: { direction: OverviewDirection; scheduled: string | null; stopIndex: number | null }) {
+  const t = useText();
   const cross = useCrosshair();
   const columns = d.stops.map((s, k) => ({ stop: s, k })).filter(({ k }) => stopIndex === null || k === stopIndex);
   return (
     <section>
-      <h2>{d.name}</h2>
+      <h2>{t.directionName(d.direction)}</h2>
       <div className="table-scroll">
         <table className="trips" {...cross.table}>
           <thead>
             <tr>
-              <th {...cross.th(0)}>表定</th>
+              <th {...cross.th(0)}>{t.scheduled}</th>
               {columns.map(({ stop, k }) => (
                 <th key={stop.stopUID} {...cross.th(k + 1)}>
-                  {shortStopName(stop.name)}
-                  <small className="boarding">{stop.boarding === 'board' ? '上車' : '下車'}</small>
+                  {t.shortStopName(stop)}
+                  <small className="boarding">{t.boarding[stop.boarding]}</small>
                 </th>
               ))}
             </tr>
@@ -297,8 +363,10 @@ function OverviewTable({ direction: d, scheduled, stopIndex }: { direction: Over
                         {stop ? (
                           <>
                             <Range stop={stop} boarding={s.boarding} />
-                            {s.boarding === 'board' && stop.fromPrevious && <small className="count">{fromPreviousText(stop.fromPrevious)}</small>}
-                            <small className="count">{stop.count} 筆</small>
+                            {s.boarding === 'board' && stop.fromPrevious && (
+                              <small className="count">{t.fromPreviousShort(stop.fromPrevious.min, stop.fromPrevious.max)}</small>
+                            )}
+                            <small className="count">{t.records(stop.count)}</small>
                           </>
                         ) : (
                           <span className="missing">—</span>
@@ -316,6 +384,7 @@ function OverviewTable({ direction: d, scheduled, stopIndex }: { direction: Over
 }
 
 function RawPage() {
+  const t = useText();
   const load = useJson<RawTrips>('raw-trips.json');
   return (
     <Loading load={load}>
@@ -325,11 +394,9 @@ function RawPage() {
             <RawTable key={d.direction} direction={d} />
           ))}
           <ul className="notes">
-            <li>每一列是一個班次：TDX 的進出站事件（A2），包含每天的首班車收集和每 6 天一次的全天收集。上排為到站時間，「離」為離站時間；同一事件在多次查詢中重複出現時，取最早的時間。</li>
-            <li>到站事件常在被查到之前就被離站事件取代，所以許多站只有離站時間。首班車收集只追蹤首班車，其他班次在那段時間只會留下部分紀錄。</li>
-            <li>「表定」是與實際發車時間相差 20 分鐘以內的表定班次；對不到時以「—」表示。</li>
-            <li>來源為 App 的班次，是收集器上線前（10/23 至 10/29）從「台灣公車何時來」抄錄的往機場班次，不分到站與離站、只到分鐘，未計入班次概況。</li>
-            <li>午夜後的時間以 24 時以上表示，並算在前一天。11/15 因收集用的電腦斷網，整天沒有紀錄。</li>
+            {t.rawNotes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
           </ul>
         </>
       )}
@@ -337,26 +404,25 @@ function RawPage() {
   );
 }
 
-const RAW_COLUMNS = ['日期', '表定', '發車', '車牌', '來源'];
-
 function RawTable({ direction: d }: { direction: RawTrips['directions'][number] }) {
+  const t = useText();
   const cross = useCrosshair();
   return (
     <section>
-      <h2>{d.name}</h2>
-      <p className="note">共 {d.trips.length} 班，新的在前。</p>
+      <h2>{t.directionName(d.direction)}</h2>
+      <p className="note">{t.tripsNewestFirst(d.trips.length)}</p>
       <div className="table-scroll">
         <table className="trips raw" {...cross.table}>
           <thead>
             <tr>
-              {RAW_COLUMNS.map((name, col) => (
+              {t.rawColumns.map((name, col) => (
                 <th key={name} {...cross.th(col)}>
                   {name}
                 </th>
               ))}
               {d.stops.map((s, k) => (
-                <th key={s.stopUID} {...cross.th(RAW_COLUMNS.length + k)}>
-                  {shortStopName(s.name)}
+                <th key={s.stopUID} {...cross.th(t.rawColumns.length + k)}>
+                  {t.shortStopName(s)}
                 </th>
               ))}
             </tr>
@@ -368,18 +434,20 @@ function RawTable({ direction: d }: { direction: RawTrips['directions'][number] 
               return (
                 <tr key={row}>
                   {fields.map((value, col) => (
-                    <td key={RAW_COLUMNS[col]} {...cross.td(row, col)}>
+                    <td key={t.rawColumns[col]} {...cross.td(row, col)}>
                       {value}
                     </td>
                   ))}
                   {trip.stops.map((s, k) => (
-                    <td key={d.stops[k]!.stopUID} {...cross.td(row, RAW_COLUMNS.length + k)}>
+                    <td key={d.stops[k]!.stopUID} {...cross.td(row, t.rawColumns.length + k)}>
                       {trip.source === 'app' ? (
                         s.time ? <span>{s.time}</span> : <span className="missing">—</span>
                       ) : (
                         <>
                           {s.arrival && <span>{s.arrival}</span>}
-                          {s.departure && <small className="departure">離 {s.departure}</small>}
+                          {s.departure && <small className="departure">
+                              {t.departure} {s.departure}
+                            </small>}
                           {!s.arrival && !s.departure && <span className="missing">—</span>}
                         </>
                       )}

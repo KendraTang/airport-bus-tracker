@@ -5,7 +5,7 @@ import { readExternalLogs } from '../src/export/external.ts';
 import { buildRawTrips } from '../src/export/raw-trips.ts';
 import { readDayRecords } from '../src/export/records.ts';
 
-const stops = (count: number) => Array.from({ length: count }, (_, k) => ({ seq: k + 1, stopUID: `S${k + 1}`, name: `S${k + 1}`, boarding: 'board' as const }));
+const stops = (count: number) => Array.from({ length: count }, (_, k) => ({ seq: k + 1, stopUID: `S${k + 1}`, name: `S${k + 1}`, nameEn: `S${k + 1}`, boarding: 'board' as const }));
 const DIRECTIONS = [
   { direction: 0, name: '往機場', stops: stops(6), timetable: TIMETABLE[0]! },
   { direction: 1, name: '往市府轉運站', stops: stops(9), timetable: TIMETABLE[1]! },

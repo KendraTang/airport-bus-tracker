@@ -6,7 +6,7 @@ import { readDayRecords } from '../src/export/records.ts';
 
 // Real records: 10/31 and 11/18 had full-day runs; 11/17 collected the morning only.
 const records = ['2026-10-31', '2026-11-17', '2026-11-18'].flatMap((date) => readDayRecords('data', date));
-const stops = (count: number) => Array.from({ length: count }, (_, k) => ({ seq: k + 1, stopUID: `S${k + 1}`, name: `S${k + 1}`, boarding: 'board' as const }));
+const stops = (count: number) => Array.from({ length: count }, (_, k) => ({ seq: k + 1, stopUID: `S${k + 1}`, name: `S${k + 1}`, nameEn: `S${k + 1}`, boarding: 'board' as const }));
 const overview = buildOverview(records, [
   { direction: 0, name: '往機場', stops: stops(6), timetable: TIMETABLE[0]! },
   { direction: 1, name: '往市府轉運站', stops: stops(9), timetable: TIMETABLE[1]! },
