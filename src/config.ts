@@ -12,6 +12,18 @@ export const ROUTE = {
     { seq: 5, stopUID: 'THB301065', name: '桃園機場第二航廈', lat: 25.07809, lon: 121.232575 },
     { seq: 6, stopUID: 'THB295119', name: '桃園機場第一航廈', lat: 25.08279, lon: 121.2377 },
   ],
+  // Direction 1 (airport to 市府轉運站) stops, from the same StopOfRoute response. Only full-day runs record them.
+  returnStops: [
+    { seq: 1, stopUID: 'THB301066', name: '桃園機場第二航廈' },
+    { seq: 2, stopUID: 'THB301067', name: '桃園機場第一航廈' },
+    { seq: 3, stopUID: 'THB256831', name: '建國錦州街口' },
+    { seq: 4, stopUID: 'THB254962', name: '捷運忠孝復興站' },
+    { seq: 5, stopUID: 'THB255379', name: '福華飯店' },
+    { seq: 6, stopUID: 'THB303447', name: '捷運科技大樓站' },
+    { seq: 7, stopUID: 'THB258650', name: '遠東國際飯店' },
+    { seq: 8, stopUID: 'THB253592', name: '台北君悅酒店' },
+    { seq: 9, stopUID: 'THB289789', name: '市府轉運站' },
+  ],
 } as const;
 
 export const COLLECT = {

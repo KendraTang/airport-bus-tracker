@@ -38,6 +38,26 @@ export interface FirstTripLog {
   }[];
 }
 
+// Every trip in both directions on the days with a full-day run, rebuilt from the A2 records. Described in docs/SITE_DATA.md.
+export interface FullDayLog {
+  directions: { direction: number; name: string; stops: { seq: number; stopUID: string; name: string }[] }[];
+  days: {
+    date: string;
+    weekday: string;
+    // Minutes between polls during the full-day part of the run; null if the run's tier is unknown.
+    pollMinutes: number | null;
+    // Ordered by direction, then by trip start.
+    trips: {
+      direction: number;
+      plate: string;
+      // HH:MM; after midnight for the last trips of the service date.
+      tripStart: string;
+      // One entry per stop of the direction, laid out as in FirstTripLog.
+      stopTimes: { arrival: StopTime | null; departure: StopTime | null }[];
+    }[];
+  }[];
+}
+
 // Trip records copied from a third-party app, for days before the collector started.
 export interface ExternalLog {
   source: { app: string; package: string; version: string; view: string; retrievedAt: string; method: string };

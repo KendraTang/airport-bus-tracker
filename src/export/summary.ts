@@ -11,6 +11,8 @@ export interface RunRecord {
   startedAt: string;
   endedAt: string;
   mode: 'daily' | 'full-day' | 'once';
+  // Full-day runs only: the name of the tier in FULL_DAY.tiers.
+  tier?: string;
   polls: number;
   failures: number;
   stopReason: string;

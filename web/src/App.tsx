@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import type { ExternalLog, FirstTripLog, StopTime, Summary } from '../../src/export/types.ts';
+import type { ExternalLog, FirstTripLog, FullDayLog, StopTime, Summary } from '../../src/export/types.ts';
 
 interface SiteData {
   summary: Summary;
   firstTrips: FirstTripLog;
+  fullDay: FullDayLog;
   appLog: ExternalLog | null;
 }
+
+type TripStopTime = FirstTripLog['days'][number]['stopTimes'][number];
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: SiteData };
 
@@ -29,9 +32,10 @@ export function App() {
     Promise.all([
       fetchJson<Summary>('summary.json'),
       fetchJson<FirstTripLog>('first-trips.json'),
+      fetchJson<FullDayLog>('full-day-trips.json'),
       fetchJson<ExternalLog | null>('app-driving-log.json'),
     ])
-      .then(([summary, firstTrips, appLog]) => setLoad({ state: 'ready', data: { summary, firstTrips, appLog } }))
+      .then(([summary, firstTrips, fullDay, appLog]) => setLoad({ state: 'ready', data: { summary, firstTrips, fullDay, appLog } }))
       .catch((err: Error) => setLoad({ state: 'error', message: err.message }));
   }, []);
 
@@ -45,6 +49,7 @@ export function App() {
         <>
           <Status summary={load.data.summary} />
           <FirstTrips log={load.data.firstTrips} />
+          <FullDayTrips log={load.data.fullDay} />
           {load.data.appLog && <AppDrivingLog log={load.data.appLog} />}
         </>
       )}
@@ -107,8 +112,7 @@ function FirstTrips({ log }: { log: FirstTripLog }) {
                   <td>{day.plate ?? '—'}</td>
                   {day.stopTimes.map((st, i) => (
                     <td key={log.stops[i]!.stopUID}>
-                      <StopTimeCell value={(st.arrival ?? st.departure)!} />
-                      {st.arrival && st.departure?.state === 'observed' && <small className="departure">離 {st.departure.time}</small>}
+                      <TripStopCell value={st} />
                     </td>
                   ))}
                 </tr>
@@ -119,6 +123,73 @@ function FirstTrips({ log }: { log: FirstTripLog }) {
       )}
       <Legend collected />
     </section>
+  );
+}
+
+function FullDayTrips({ log }: { log: FullDayLog }) {
+  return (
+    <section>
+      <h2>全天來回紀錄</h2>
+      <p className="note">
+        每 6 天一次，從首班車到末班車抵達市府轉運站，記錄兩個方向的所有班次。發車為 TDX 的班次發車時間；午夜後的末班車仍算在前一天。時間的標示方式與上方的首班車紀錄相同，推算值依全天紀錄中同一方向各段的典型時間。
+      </p>
+      {log.days.length === 0 ? (
+        <p>尚無全天紀錄。</p>
+      ) : (
+        log.days.map((day, i) => (
+          <details key={day.date} open={i === 0}>
+            <summary>
+              {shortDate(day.date)}（{day.weekday}）
+              {log.directions.map((d) => `　${d.name} ${day.trips.filter((t) => t.direction === d.direction).length} 班`).join('')}
+            </summary>
+            {day.pollMinutes !== null && <p className="note">首班車之後每 {day.pollMinutes} 分鐘查詢一次，間隔越長，越多進出站事件沒有紀錄。</p>}
+            {log.directions.map((d) => (
+              <div key={d.direction}>
+                <h3>{d.name}</h3>
+                <div className="table-scroll">
+                  <table className="trips">
+                    <thead>
+                      <tr>
+                        <th>發車</th>
+                        <th>車牌</th>
+                        {d.stops.map((s) => (
+                          <th key={s.stopUID}>{s.name.replace('桃園機場', '')}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {day.trips
+                        .filter((t) => t.direction === d.direction)
+                        .map((trip) => (
+                          <tr key={`${trip.plate}-${trip.tripStart}`}>
+                            <td>{trip.tripStart}</td>
+                            <td>{trip.plate}</td>
+                            {trip.stopTimes.map((st, k) => (
+                              <td key={d.stops[k]!.stopUID}>
+                                <TripStopCell value={st} />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </details>
+        ))
+      )}
+    </section>
+  );
+}
+
+// The arrival, or the departure at the first stop, with the departure below it when it was recorded.
+function TripStopCell({ value }: { value: TripStopTime }) {
+  return (
+    <>
+      <StopTimeCell value={(value.arrival ?? value.departure)!} />
+      {value.arrival && value.departure?.state === 'observed' && <small className="departure">離 {value.departure.time}</small>}
+    </>
   );
 }
 

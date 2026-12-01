@@ -34,12 +34,12 @@ export function buildFirstTripLog(days: DayInput[], stops: FirstTripLog['stops']
         const cutoff = day.run ? hhmm(day.run.endedAt) : '';
         return {
           date: day.date,
-          weekday: WEEKDAYS[new Date(`${day.date}T12:00:00Z`).getUTCDay()]!,
+          weekday: weekday(day.date),
           plate: events?.target.plate ?? null,
           stopTimes: events
             ? resolveFirstTrip(events, medians, endedEarly).map((s) => ({
-                arrival: s.arrival && format(s.arrival, cutoff),
-                departure: s.departure && format(s.departure, cutoff),
+                arrival: s.arrival && formatStopTime(s.arrival, cutoff),
+                departure: s.departure && formatStopTime(s.departure, cutoff),
               }))
             : stops.map((_, k) => ({
                 arrival: k === 0 ? null : ({ state: 'missing' } as const),
@@ -68,10 +68,15 @@ export function readDayRecords(dataDir: string, date: string): A2Record[] {
   return polls.sort((a, b) => Date.parse(a.fetchedAt) - Date.parse(b.fetchedAt)).flatMap((p) => p.body);
 }
 
+export function weekday(date: string): string {
+  return WEEKDAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]!;
+}
+
 // Seconds since midnight to HH:MM, dropping the seconds the way a clock shows them.
+// Trips after midnight still belong to the previous service date, so their times wrap around to 00:MM.
 function clock(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  return `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
 function hhmm(iso: string): string {
@@ -79,7 +84,7 @@ function hhmm(iso: string): string {
   return t.toISOString().slice(11, 16);
 }
 
-function format(r: StopResult, cutoff: string): StopTime {
+export function formatStopTime(r: StopResult, cutoff: string): StopTime {
   const bound = (s: number | null) => (s == null ? null : clock(s));
   switch (r.state) {
     case 'observed':
