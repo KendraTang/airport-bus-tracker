@@ -4,8 +4,9 @@
   --muted: #6e6e73;
   --line: #d2d2d7;
   --error: #c0392b;
-  --estimated: #a35200;
-  --weekend: #f2f2f5;
+  /* Table highlights. Opaque, so the sticky first column still hides the cells scrolled underneath. */
+  --cross: #f2f2f5;
+  --active: #e1e7f5;
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'PingFang TC', 'Noto Sans TC', sans-serif;
   line-height: 1.6;
@@ -18,8 +19,8 @@
     --muted: #a1a1a6;
     --line: #3a3a3c;
     --error: #ff6b5e;
-    --estimated: #ffb366;
-    --weekend: #2a2a2d;
+    --cross: #29292c;
+    --active: #2f3545;
   }
 }
 
@@ -40,59 +41,47 @@ h1 {
   font-size: 1.6rem;
 }
 
-.lede,
+h2 {
+  margin: 32px 0 8px;
+  font-size: 1.25rem;
+}
+
 .note {
   color: var(--muted);
+  font-size: 0.875rem;
 }
 
 .error {
   color: var(--error);
 }
 
-.status {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-  margin: 24px 0;
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
 }
 
-.status div {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px 16px;
-}
-
-.status dt {
+nav a {
+  padding: 6px 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
 }
 
-.status dd {
-  margin: 4px 0 0;
-  font-size: 1.25rem;
-}
-
-.status .note {
-  font-size: 0.875rem;
-}
-
-h2 {
-  margin: 40px 0 8px;
-  font-size: 1.25rem;
-}
-
-h3 {
-  margin: 24px 0 8px;
-  font-size: 1rem;
-}
-
-details {
-  margin-top: 24px;
-}
-
-summary {
-  cursor: pointer;
+nav a[aria-current='page'] {
+  color: var(--fg);
   font-weight: 600;
+  border-bottom-color: var(--fg);
+}
+
+nav .updated {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 .table-scroll {
@@ -114,84 +103,147 @@ summary {
   vertical-align: top;
 }
 
-.trips th:first-child,
-.trips td:first-child,
-.trips th:nth-child(2),
-.trips td:nth-child(2) {
-  text-align: left;
-}
-
 .trips th {
   color: var(--muted);
   font-weight: 500;
   font-size: 0.875rem;
 }
 
-.trips tr.weekend td,
-.weekend-swatch {
-  background: var(--weekend);
+.trips.raw th,
+.trips.raw td {
+  padding: 4px 10px;
+  font-size: 0.875rem;
 }
 
-.estimated {
-  color: var(--estimated);
-  font-style: italic;
-}
-
-.estimated small {
-  display: block;
-  font-size: 0.75rem;
-  font-style: normal;
-  color: var(--muted);
-}
-
-.interval {
-  color: var(--estimated);
+.trips.raw td:nth-child(-n + 5),
+.trips.raw th:nth-child(-n + 5) {
+  text-align: left;
 }
 
 .missing {
   color: var(--muted);
 }
 
-.missing small,
 small.departure {
   display: block;
   font-size: 0.75rem;
   color: var(--muted);
 }
 
-.legend {
-  display: grid;
-  gap: 6px;
-  margin: 16px 0 0;
-  font-size: 0.875rem;
-}
-
-.legend div {
-  display: grid;
-  grid-template-columns: 7.5em 1fr;
-  gap: 12px;
-  align-items: baseline;
-}
-
-.legend dt {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  padding: 0 4px;
-}
-
-.legend dd {
-  margin: 0;
+.count {
+  display: block;
+  font-size: 0.7rem;
   color: var(--muted);
 }
 
-/* Keep the date visible while the table scrolls sideways on narrow screens. */
+/* The end of a time range that matters less at this stop. */
+.faint {
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+.trips th small.boarding {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+.result small.from-previous {
+  display: block;
+}
+
+/* Keep the first column visible while the table scrolls sideways on narrow screens. */
 .trips th:first-child,
 .trips td:first-child {
   position: sticky;
   left: 0;
+  /* Above the cells scrolled underneath, whatever they contain. */
+  z-index: 1;
   background: var(--bg);
 }
 
-.trips tr.weekend td:first-child {
-  background: var(--weekend);
+.notes {
+  margin: 32px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.notes li {
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+
+.notes li::before {
+  content: '※ ';
+}
+
+/* Row and column of the hovered or tapped cell. After the sticky column, so they also tint it. */
+.trips td,
+.trips th {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.trips td.in-row,
+.trips td.in-col,
+.trips th.in-col {
+  background: var(--cross);
+}
+
+.trips td.active {
+  background: var(--active);
+}
+
+.query {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 16px;
+  margin: 16px 0 0;
+}
+
+.query label {
+  display: grid;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.query select,
+.query button {
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  min-height: 32px;
+}
+
+.query select:disabled {
+  color: var(--muted);
+}
+
+.query button {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.result {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.result strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.result small {
+  color: var(--muted);
 }

@@ -3,28 +3,36 @@ export const ROUTE = {
   routeUID: 'THB1960',
   direction: 0,
   destinationStopUID: 'THB295119', // 桃園機場第一航廈
-  // Direction 0 stops with positions, from StopOfRoute (docs/api-tests/2026-10-29/stopOfRoute.json).
+  // Direction 0 stops with positions, from StopOfRoute (docs/api-tests/2026-10-29/stopOfRoute.json). Every stop is
+  // either boarding only or alighting only (StopBoarding 1 or -1).
   stops: [
-    { seq: 1, stopUID: 'THB289789', name: '市府轉運站', lat: 25.040448, lon: 121.564772 },
-    { seq: 2, stopUID: 'THB256678', name: '台北君悅酒店', lat: 25.03531, lon: 121.56335 },
-    { seq: 3, stopUID: 'THB258650', name: '遠東國際飯店', lat: 25.0266546, lon: 121.5489483 },
-    { seq: 4, stopUID: 'THB255379', name: '福華飯店', lat: 25.03731, lon: 121.54354 },
-    { seq: 5, stopUID: 'THB301065', name: '桃園機場第二航廈', lat: 25.07809, lon: 121.232575 },
-    { seq: 6, stopUID: 'THB295119', name: '桃園機場第一航廈', lat: 25.08279, lon: 121.2377 },
+    { seq: 1, stopUID: 'THB289789', boarding: 'board', name: '市府轉運站', lat: 25.040448, lon: 121.564772 },
+    { seq: 2, stopUID: 'THB256678', boarding: 'board', name: '台北君悅酒店', lat: 25.03531, lon: 121.56335 },
+    { seq: 3, stopUID: 'THB258650', boarding: 'board', name: '遠東國際飯店', lat: 25.0266546, lon: 121.5489483 },
+    { seq: 4, stopUID: 'THB255379', boarding: 'board', name: '福華飯店', lat: 25.03731, lon: 121.54354 },
+    { seq: 5, stopUID: 'THB301065', boarding: 'alight', name: '桃園機場第二航廈', lat: 25.07809, lon: 121.232575 },
+    { seq: 6, stopUID: 'THB295119', boarding: 'alight', name: '桃園機場第一航廈', lat: 25.08279, lon: 121.2377 },
   ],
   // Direction 1 (airport to 市府轉運站) stops, from the same StopOfRoute response. Only full-day runs record them.
   returnStops: [
-    { seq: 1, stopUID: 'THB301066', name: '桃園機場第二航廈' },
-    { seq: 2, stopUID: 'THB301067', name: '桃園機場第一航廈' },
-    { seq: 3, stopUID: 'THB256831', name: '建國錦州街口' },
-    { seq: 4, stopUID: 'THB254962', name: '捷運忠孝復興站' },
-    { seq: 5, stopUID: 'THB255379', name: '福華飯店' },
-    { seq: 6, stopUID: 'THB303447', name: '捷運科技大樓站' },
-    { seq: 7, stopUID: 'THB258650', name: '遠東國際飯店' },
-    { seq: 8, stopUID: 'THB253592', name: '台北君悅酒店' },
-    { seq: 9, stopUID: 'THB289789', name: '市府轉運站' },
+    { seq: 1, stopUID: 'THB301066', boarding: 'board', name: '桃園機場第二航廈' },
+    { seq: 2, stopUID: 'THB301067', boarding: 'board', name: '桃園機場第一航廈' },
+    { seq: 3, stopUID: 'THB256831', boarding: 'alight', name: '建國錦州街口' },
+    { seq: 4, stopUID: 'THB254962', boarding: 'alight', name: '捷運忠孝復興站' },
+    { seq: 5, stopUID: 'THB255379', boarding: 'alight', name: '福華飯店' },
+    { seq: 6, stopUID: 'THB303447', boarding: 'alight', name: '捷運科技大樓站' },
+    { seq: 7, stopUID: 'THB258650', boarding: 'alight', name: '遠東國際飯店' },
+    { seq: 8, stopUID: 'THB253592', boarding: 'alight', name: '台北君悅酒店' },
+    { seq: 9, stopUID: 'THB289789', boarding: 'alight', name: '市府轉運站' },
   ],
 } as const;
+
+// Scheduled departures from the first stop, by direction, from docs/TIMETABLE.md. The same every day.
+// Times after midnight are written past 24:00 (24:15 is the last trip to Taipei, at 00:15 the next morning).
+export const TIMETABLE: Record<number, readonly string[]> = {
+  0: ['04:40', '05:20', '06:00', '07:20', '08:45', '09:45', '11:00', '12:20', '13:20', '14:00', '16:00', '17:30', '19:30', '21:00', '23:00'],
+  1: ['06:00', '06:50', '07:35', '09:00', '10:25', '11:35', '12:40', '14:00', '15:00', '15:40', '17:40', '19:10', '21:10', '22:40', '24:15'],
+};
 
 export const COLLECT = {
   source: 'local',
