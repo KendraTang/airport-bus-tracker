@@ -50,13 +50,16 @@ export function matchScheduled(tripStartTime: string, serviceDate: string, timet
   return best?.hhmm ?? null;
 }
 
-// Records grouped by the service date of their trip, oldest first. A run's folder can hold the end of the previous
-// service date's trips, so the date comes from the trip start rather than from where the record was saved.
+// Records grouped by the service date of their trip, oldest first. Use the trip start, since a run can record the
+// previous service date's trips. A2 can also attach an old trip start to a new stop event, so check its GPS time.
 export function byServiceDate(records: A2Record[]): Map<string, A2Record[]> {
   const days = new Map<string, A2Record[]>();
   for (const r of records) {
     if (!r.TripStartTime) continue;
     const date = serviceDateOf(r.TripStartTime);
+    const from = serviceDayStart(date);
+    const gps = Date.parse(r.GPSTime);
+    if (!(gps >= from && gps < from + DAY_MS)) continue;
     if (!days.has(date)) days.set(date, []);
     days.get(date)!.push(r);
   }

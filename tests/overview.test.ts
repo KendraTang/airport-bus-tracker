@@ -66,6 +66,14 @@ test('a day without the arrival event counts its departure as the arrival', () =
   assert.deepEqual(only1117.directions[0]!.trips[0]!.stops[4], { earliest: '05:35', latest: '05:35', count: 1, fromPrevious: null });
 });
 
+test('a departure with a stale trip start does not affect the stop range', () => {
+  // On 11/12, KKA-1695 reported an afternoon T2 departure with a 21:03 trip start from 11/09.
+  const records = readDayRecords('data', '2026-11-12');
+  const overview = buildOverview(records, [{ direction: 0, name: '', stops: stops(6), timetable: TIMETABLE[0]! }]);
+  const evening = overview.directions[0]!.trips.find((trip) => trip.scheduled === '21:00')!;
+  assert.deepEqual(evening.stops[4], { earliest: '22:08', latest: '22:08', count: 1, fromPrevious: null });
+});
+
 test('the time from the previous stop spans the days with both events recorded, in whole minutes rounded outwards', () => {
   const first = outbound.trips[0]!.stops;
   assert.equal(first[0]!.fromPrevious, null);
