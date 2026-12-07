@@ -24,3 +24,7 @@ npm run build   # 建置網站，首頁預先渲染成靜態 HTML
 ```
 
 推送到 `main` 後，GitHub Actions 會建置並部署到 GitHub Pages。
+
+### 改動時要一併檢查的檔案
+
+- [`web/public/llms.txt`](web/public/llms.txt)：給 AI agent 看的網站說明，發布在 `/airport-bus-tracker/llms.txt`。它描述了網站的頁面、資料檔、收集頻率與時間的表示方式，是手寫的，不會自動更新。新增或刪除頁面、改資料檔的名稱或欄位、改收集排程、改網址時，要確認是否需要同步修改。

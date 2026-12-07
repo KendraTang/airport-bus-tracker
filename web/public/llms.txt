@@ -1,0 +1,27 @@
+# Airport Bus 1960 Trip Records（1960 機場巴士班次紀錄）
+
+> When each trip of airport bus 1960 (大有巴士 1960, Taipei City Hall Bus Station 市府轉運站 – Taoyuan International Airport 桃園機場) actually reaches each stop, collected by this project from the real-time bus data of TDX, Taiwan's Ministry of Transportation and Communications data platform. Not official data.
+
+- The first trip of the day towards the airport is recorded every day; every trip in both directions is recorded one day in six. Later trips therefore have fewer records and less certain times.
+- Times are Taipei time (UTC+8). Times past 24:00 are early the next morning and count with the previous day: 25:15 is 01:15.
+- Trips are named by their scheduled departure from the first stop. Each stop of a trip has the earliest arrival and the latest departure on record, the number of days recorded, and, where both events were recorded, the shortest and longest time from the previous stop.
+- Riders board at the first stops of each direction and alight at the rest: towards the airport, board at stops 1–4 and alight at Terminal 2 and Terminal 1; towards the city, board at Terminal 2 and Terminal 1 and alight at the rest.
+
+## Pages
+
+- [Overview (中文)](https://kendratang.github.io/airport-bus-tracker/): every scheduled trip, with its times at every stop, by direction
+- [Overview (English)](https://kendratang.github.io/airport-bus-tracker/en/): the same in English
+
+## Data
+
+The site's data, updated daily as JSON:
+
+- [overview.json](https://kendratang.github.io/airport-bus-tracker/data/overview.json): the overview, by direction, scheduled trip and stop
+- [raw-trips.json](https://kendratang.github.io/airport-bus-tracker/data/raw-trips.json): each recorded trip with its arrival and departure at every stop, newest first
+- [summary.json](https://kendratang.github.io/airport-bus-tracker/data/summary.json): when the data was last updated and which days were collected
+- [Data format](https://github.com/KendraTang/airport-bus-tracker/blob/main/docs/SITE_DATA.md): the fields of each file and how the overview is worked out (in Chinese)
+
+## Optional
+
+- [Timetable](https://github.com/KendraTang/airport-bus-tracker/blob/main/docs/TIMETABLE.md): the scheduled departures of route 1960
+- [Source code](https://github.com/KendraTang/airport-bus-tracker)
