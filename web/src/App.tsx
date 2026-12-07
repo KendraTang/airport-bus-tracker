@@ -315,7 +315,7 @@ function OverviewPage({ direction }: { direction: number }) {
             </section>
           ))}
           <ul className="notes">
-            {t.overviewNotes(overview.unmatched).map((note) => (
+            {t.overviewNotes.map((note) => (
               <li key={note}>{note}</li>
             ))}
           </ul>

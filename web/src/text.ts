@@ -39,7 +39,7 @@ export interface Text {
   fromPrevious: (min: number, max: number) => string;
   boarding: Record<Stop['boarding'], string>;
   scheduled: string;
-  overviewNotes: (unmatched: number) => string[];
+  overviewNotes: string[];
   tripsNewestFirst: (count: number) => string;
   rawColumns: string[];
   departure: string;
@@ -65,21 +65,12 @@ const zh: Text = {
   fromPrevious: (min, max) => `距前站約 ${min === max ? min : `${min}～${max}`} 分鐘`,
   boarding: { board: '上車', alight: '下車' },
   scheduled: '表定',
-  overviewNotes: (unmatched) => [
-    '資料來自 TDX 公車動態的進出站事件（A2），由本專案自行收集，不含第三方 App 的抄錄紀錄。這不是官方資料。',
-    '每格是這班車在這一站出現過的時間範圍：從歷來最早的到站，到歷來最晚的離站。時間捨去秒數。打開表格上方的「筆數」，會在下方列出這一站的紀錄筆數，每天最多一筆。',
-    '上車站最好在範圍開頭以前到站，下車站最晚在範圍結尾抵達，所以另一端以淡色顯示。',
-    '打開「距前站時間」，上車站會列出從前一站離站到這一站到站，歷來最短到最長的時間，以整分鐘往外取整：看到車子從前一站離站時，至少還有最短的那麼久。只計算兩個事件都有紀錄的日子，樣本通常比筆數少。',
-    '起站的到站與發車事件都常漏記，所以起站另外納入 TDX 記錄的實際發車時間與表定時間；實際提早發車時，會顯示比表定更早的時間。',
-    '某天漏記某一站時，以前後站推得範圍：車子到下一站之前一定先經過這一站，所以每站的最早時間不晚於後面各站，最晚時間不早於前面各站。',
-    'TDX 每台車只保留最新的一筆事件，車輛通常在兩分鐘內離站，到站事件常在被查到之前就被離站事件取代。某天只記到其中一個時，以它代替另一個；以離站代替時，那天實際抵達得更早。',
-    '沒有紀錄的格子以「—」表示，不做推算。',
-    '班次以表定發車時間辨識：實際發車時間與表定相差 20 分鐘以內，就算那一班。' +
-      (unmatched > 0 ? `另有 ${unmatched} 班對不到表定班次，未列入。` : ''),
-    '首班車幾乎每天都有紀錄；其他班次主要來自每 6 天一次的全天收集，筆數較少，最早與最晚時間也較不可靠。',
-    '平日與假日合併計算。目前首班車在平日與週末沒有明顯差異；其他班次的週末全天資料只有一天，還無法比較。',
-    '午夜後的時間以 24 時以上表示，例如 25:15 是隔天凌晨 01:15，仍算在前一天的班次。',
-    '「距前站時間」與「筆數」的開關存在這個瀏覽器裡，下次開啟時沿用。',
+  overviewNotes: [
+    '資料由本專案從交通部 TDX 公車動態自行收集，不是官方資料，僅供參考。',
+    '每格是這班車歷來在這一站的最早抵達時間與最晚離站時間。',
+    '「距前站時間」是車子從前一站開出到抵達這一站，歷來最短到最長花的時間：在公車動態 App 上看到車子離開前一站時，至少還有最短的那麼久。',
+    '首班車幾乎每天都有紀錄；其他班次約每 6 天記錄一次，紀錄較少、範圍也較不準，可以打開「筆數」看看。平日與假日合併計算。',
+    '超過 24 時的時間是隔天凌晨，例如 25:15 是 01:15。',
   ],
   tripsNewestFirst: (count) => `共 ${count} 班，新的在前。`,
   rawColumns: ['日期', '表定', '發車', '車牌', '來源'],
@@ -112,21 +103,12 @@ const en: Text = {
   fromPrevious: (min, max) => `${min === max ? min : `${min}–${max}`} min from prev. stop`,
   boarding: { board: 'Pick-up', alight: 'Drop-off' },
   scheduled: 'Scheduled',
-  overviewNotes: (unmatched) => [
-    'Times come from the arrival and departure events (A2) of the TDX real-time bus data, collected by this project. Records copied from a third-party app are not included. This is not official data.',
-    'Each cell is the range of times this trip has been at the stop: from the earliest arrival to the latest departure on record. Seconds are dropped. Turn on “Record counts” above the table to see the number of records at each stop, at most one a day.',
-    'At a pick-up stop, be there before the start of the range; at a drop-off stop, the bus arrives by the end of it. The other end is faded.',
-    'Turn on “Time from previous stop” to see, at pick-up stops, the shortest to the longest time on record from leaving the previous stop to arriving at this one, rounded outwards to whole minutes: once the bus leaves the previous stop, you have at least the shortest time. Only days with both events recorded count, so there are usually fewer of them than records.',
-    'Arrivals and departures at the first stop are often missed, so the first stop also takes in the start time recorded by TDX and the scheduled time. When a bus left early, the range starts before the scheduled time.',
-    'When a stop was missed on some day, the range follows from the stops around it: a bus passes a stop before reaching the next, so no stop’s earliest time is later than a later stop’s, and no stop’s latest time is earlier than an earlier stop’s.',
-    'TDX keeps only the latest event of each bus. Buses usually leave a stop within two minutes, so an arrival is often replaced by the departure before it is polled. On a day with only one of the two, it stands in for the other; when the departure stands in, the bus arrived earlier that day.',
-    '“—” marks a stop without records; nothing is estimated.',
-    'Trips are told apart by their scheduled departure: a trip that started within 20 minutes of a scheduled time is that trip.' +
-      (unmatched > 0 ? ` ${unmatched} more ${unmatched === 1 ? 'trip matches' : 'trips match'} no scheduled time and ${unmatched === 1 ? 'is' : 'are'} not listed.` : ''),
-    'The first trip is recorded almost every day. Other trips come mostly from the full-day collection every 6 days, so they have fewer records and less certain earliest and latest times.',
-    'Weekdays and weekends are counted together. So far the first trip shows no clear difference between them; the other trips have only one weekend day on record, too few to compare.',
-    'Times after midnight go past 24:00: 25:15 is 01:15 the next morning, still counted with the previous day’s trips.',
-    'Which of the two switches are on is kept in this browser for your next visit.',
+  overviewNotes: [
+    'Collected by this project from Taiwan’s TDX real-time bus data. Not official data; for reference only.',
+    'Each cell shows the earliest arrival and the latest departure of this trip at the stop on record.',
+    '“Time from previous stop” is the shortest to the longest time on record from leaving the previous stop to reaching this one: once a real-time bus app shows the bus leaving the previous stop, you have at least the shortest time.',
+    'The first trip is recorded almost every day; other trips about every 6 days, so they have fewer records and less certain ranges. Turn on “Record counts” to see how many. Weekdays and weekends are counted together.',
+    'Times past 24:00 are early the next morning: 25:15 is 01:15.',
   ],
   tripsNewestFirst: (count) => `${count} trips, newest first.`,
   rawColumns: ['Date', 'Scheduled', 'Started', 'Plate', 'Source'],
