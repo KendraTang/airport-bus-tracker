@@ -48,7 +48,7 @@ export interface Text {
 
 const zh: Text = {
   title: '1960 機場巴士班次紀錄',
-  directionTab: (direction) => (direction === 0 ? '往機場' : '往市府轉運站'),
+  directionTab: (direction) => (direction === 0 ? '往桃園機場' : '往市府轉運站'),
   rawTab: '原始紀錄',
   rawLink: '查看原始紀錄：每一班車在每一站的到站與離站時間',
   updated: (time) => `最後更新 ${time}`,
@@ -57,7 +57,7 @@ const zh: Text = {
   hint: { text: '這個網站有中文版。', action: '切換到中文', dismiss: '關閉' },
   loading: '載入中⋯',
   loadFailed: (message) => `資料載入失敗（${message}）`,
-  directionName: (direction) => (direction === 0 ? '往機場' : '往市府轉運站'),
+  directionName: (direction) => (direction === 0 ? '往桃園機場' : '往市府轉運站'),
   stopName: (stop) => stop.name,
   shortStopName: (stop) => stop.name.replace('桃園機場', ''),
   details: { fromPrevious: '距前站時間', records: '資料筆數' },
