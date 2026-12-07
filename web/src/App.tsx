@@ -197,10 +197,12 @@ function LanguageHint() {
   const hint = TEXT[other].hint;
   return (
     <p className="language-hint" lang={LANG_TAG[other]}>
-      {hint.text}{' '}
-      <a href={langHref(other)} hrefLang={LANG_TAG[other]} onClick={(e) => switchLang(e, other)}>
-        {hint.action}
-      </a>
+      <span>
+        {hint.text}{' '}
+        <a href={langHref(other)} hrefLang={LANG_TAG[other]} onClick={(e) => switchLang(e, other)}>
+          {hint.action}
+        </a>
+      </span>
       <button
         type="button"
         aria-label={hint.dismiss}

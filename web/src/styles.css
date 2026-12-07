@@ -233,11 +233,11 @@ small.departure {
   white-space: normal;
 }
 
+/* The text wraps on narrow screens; the close button stays at the top right. */
 .language-hint {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
+  align-items: flex-start;
+  gap: 8px;
   margin: 0 0 16px;
   padding: 8px 12px;
   border: 1px solid var(--line);
@@ -245,8 +245,13 @@ small.departure {
   font-size: 0.875rem;
 }
 
+.language-hint span {
+  flex: 1;
+}
+
 .language-hint button {
-  margin-left: auto;
+  flex: none;
+  padding: 0 2px;
   font: inherit;
   color: var(--muted);
   background: none;
