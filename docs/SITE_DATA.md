@@ -4,7 +4,7 @@
 
 所有時間都是台灣時間（`Asia/Taipei`）。
 
-網站有中文（`/`）與英文（`/en/`）兩頁，讀取同一份資料；介面文字在 `web/src/text.ts`，英文站名來自 `stops[].nameEn`。`npm run build` 會把兩頁的班次概況預先渲染成靜態 HTML，並把 `summary.json` 與 `overview.json` 的內容一起寫進頁面，讓搜尋引擎不必執行 JavaScript 就看得到所有班次；另外產生列出兩頁、互相標為翻譯（`hreflang`）的 `sitemap.xml`（`src/cli/prerender.ts`）。`raw-trips.json` 仍在開啟原始紀錄頁時才讀取。
+網站有中文（`/`）與英文（`/en/`）兩頁，讀取同一份資料；介面文字在 `web/src/text.ts`，英文站名來自 `stops[].nameEn`。`npm run build` 會把兩頁的班次概況（兩個方向都包含，另一個方向隱藏）預先渲染成靜態 HTML，並把 `summary.json` 與 `overview.json` 的內容一起寫進頁面，讓搜尋引擎不必執行 JavaScript 就看得到所有班次；另外產生列出兩頁、互相標為翻譯（`hreflang`）的 `sitemap.xml`（`src/cli/prerender.ts`）。`raw-trips.json` 仍在開啟原始紀錄頁時才讀取。
 
 ## summary.json
 

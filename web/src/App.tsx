@@ -1,9 +1,10 @@
-import { useEffect, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Overview, RawTrips, Stop, Summary } from '../../src/export/types.ts';
 import { LANG_PATH, LANG_TAG, LangContext, TEXT, useLang, useText, type Lang } from './text.ts';
 
 type Load<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T };
-type Page = 'overview' | 'raw';
+// The overview of one direction, or the raw records.
+type Page = 0 | 1 | 'raw';
 
 // Y/M/D HH:MM in Taipei time. Built by hand rather than with Intl, whose output differs between Node and browsers and
 // would not match the prerendered page.
@@ -37,8 +38,13 @@ function useJson<T>(name: string): Load<T> {
   return load;
 }
 
-// Prerendering has no location and always renders the overview.
-export const pageFromHash = (): Page => (typeof location !== 'undefined' && location.hash === '#/raw' ? 'raw' : 'overview');
+const PAGE_HASH: Record<Page, string> = { 0: '#/', 1: '#/to-city', raw: '#/raw' };
+
+// Prerendering has no location and always renders the overview towards the airport.
+export const pageFromHash = (): Page => {
+  const hash = typeof location === 'undefined' ? '' : location.hash;
+  return hash === PAGE_HASH[1] ? 1 : hash === PAGE_HASH.raw ? 'raw' : 0;
+};
 
 export function App({ lang }: { lang: Lang }) {
   return (
@@ -59,23 +65,82 @@ function Site() {
   const summary = useJson<Summary>('summary.json');
 
   return (
-    <main>
-      <LanguageHint />
-      <h1>{t.title}</h1>
-      <nav>
-        <a href="#/" aria-current={page === 'overview' ? 'page' : undefined}>
-          {t.overviewTab}
-        </a>
-        <a href="#/raw" aria-current={page === 'raw' ? 'page' : undefined}>
-          {t.rawTab}
-        </a>
-        {summary.state === 'ready' && summary.data.lastUpdatedAt && (
-          <span className="updated">{t.updated(taipeiTime(summary.data.lastUpdatedAt))}</span>
-        )}
+    <>
+      <header className="tools">
+        <ThemeToggle />
         <LanguageLink />
-      </nav>
-      {page === 'overview' ? <OverviewPage /> : <RawPage />}
-    </main>
+      </header>
+      <main>
+        <LanguageHint />
+        <h1>{t.title}</h1>
+        {summary.state === 'ready' && summary.data.lastUpdatedAt && (
+          <p className="updated">{t.updated(taipeiTime(summary.data.lastUpdatedAt))}</p>
+        )}
+        <nav>
+          {([0, 1] as const).map((direction) => (
+            <a key={direction} href={PAGE_HASH[direction]} aria-current={page === direction ? 'page' : undefined}>
+              {t.directionTab(direction)}
+            </a>
+          ))}
+        </nav>
+        {page === 'raw' ? <RawPage /> : <OverviewPage direction={page} />}
+      </main>
+    </>
+  );
+}
+
+type Theme = 'light' | 'dark';
+// Set only once the reader picks a theme; until then the page follows the system. index.html applies it before the
+// page is drawn, so it never flashes the other theme.
+const THEME_KEY = 'theme';
+
+function shownTheme(): Theme {
+  const chosen = document.documentElement.dataset.theme;
+  if (chosen === 'light' || chosen === 'dark') return chosen;
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function ThemeToggle() {
+  const t = useText();
+  // Unknown until after the first render, which has to match the prerendered page.
+  const [theme, setTheme] = useState<Theme | null>(null);
+  useEffect(() => {
+    setTheme(shownTheme());
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setTheme(shownTheme());
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+  const next: Theme = theme === 'dark' ? 'light' : 'dark';
+  return (
+    <button
+      type="button"
+      className="theme"
+      aria-label={next === 'dark' ? t.theme.toDark : t.theme.toLight}
+      title={next === 'dark' ? t.theme.toDark : t.theme.toLight}
+      hidden={theme === null}
+      onClick={() => {
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem(THEME_KEY, next);
+        } catch {
+          // Without storage the choice lasts until the page is left.
+        }
+        setTheme(next);
+      }}
+    >
+      {/* The theme it switches to: a moon for dark, a sun for light. */}
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        {next === 'dark' ? (
+          <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />
+        ) : (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </>
+        )}
+      </svg>
+    </button>
   );
 }
 
@@ -102,7 +167,7 @@ function saveLangChoice(lang: Lang): void {
 const otherLang = (lang: Lang): Lang => (lang === 'zh' ? 'en' : 'zh');
 const langHref = (lang: Lang) => `${import.meta.env.BASE_URL}${LANG_PATH[lang]}`;
 
-// Goes to the same view (overview or raw records) on the other language's page.
+// Goes to the same view (a direction or the raw records) on the other language's page.
 function switchLang(e: MouseEvent, lang: Lang) {
   e.preventDefault();
   saveLangChoice(lang);
@@ -179,29 +244,25 @@ function useCrosshair() {
   };
 }
 
-// The overview query: every field optional; trip and stop only within the chosen direction.
-type Query = { direction: number | null; scheduled: string | null; stopUID: string | null };
-const NO_QUERY: Query = { direction: null, scheduled: null, stopUID: null };
-const QUERY_KEY = 'overview-query';
+// What the overview cells show besides the time range. Both off by default, to keep the table easy to scan.
+type Details = { fromPrevious: boolean; records: boolean };
+const NO_DETAILS: Details = { fromPrevious: false, records: false };
+const DETAILS_KEY = 'overview-details';
 
-function loadQuery(): Query {
+function loadDetails(): Details {
   try {
-    const q = JSON.parse(localStorage.getItem(QUERY_KEY) ?? 'null') as Partial<Query> | null;
-    return {
-      direction: typeof q?.direction === 'number' ? q.direction : null,
-      scheduled: typeof q?.scheduled === 'string' ? q.scheduled : null,
-      stopUID: typeof q?.stopUID === 'string' ? q.stopUID : null,
-    };
+    const saved = JSON.parse(localStorage.getItem(DETAILS_KEY) ?? 'null') as Partial<Details> | null;
+    return { fromPrevious: saved?.fromPrevious === true, records: saved?.records === true };
   } catch {
-    return NO_QUERY;
+    return NO_DETAILS;
   }
 }
 
-function saveQuery(q: Query): void {
+function saveDetails(details: Details): void {
   try {
-    localStorage.setItem(QUERY_KEY, JSON.stringify(q));
+    localStorage.setItem(DETAILS_KEY, JSON.stringify(details));
   } catch {
-    // Without storage the query just is not remembered.
+    // Without storage the choice is just not remembered.
   }
 }
 
@@ -225,161 +286,145 @@ function Range({ stop, boarding }: { stop: OverviewStop; boarding: Stop['boardin
   );
 }
 
-function OverviewPage() {
+// Both directions are rendered, the other one hidden, so the prerendered page holds every trip for search engines.
+function OverviewPage({ direction }: { direction: number }) {
   const t = useText();
   const load = useJson<Overview>('overview.json');
-  // The saved query is read after the first render, which has to match the prerendered page.
-  const [query, setQueryState] = useState<Query>(NO_QUERY);
-  useEffect(() => setQueryState(loadQuery()), []);
-  const setQuery = (q: Query) => {
-    setQueryState(q);
-    saveQuery(q);
+  // The saved choice is read after the first render, which has to match the prerendered page.
+  const [details, setDetailsState] = useState<Details>(NO_DETAILS);
+  useEffect(() => setDetailsState(loadDetails()), []);
+  const toggle = (key: keyof Details) => {
+    const next = { ...details, [key]: !details[key] };
+    setDetailsState(next);
+    saveDetails(next);
   };
   return (
     <Loading load={load}>
-      {(overview) => {
-        // A saved query may name what the data no longer has; those parts are ignored.
-        const direction = overview.directions.find((d) => d.direction === query.direction) ?? null;
-        const trip = direction?.trips.find((t) => t.scheduled === query.scheduled) ?? null;
-        const stopIndex = direction ? direction.stops.findIndex((s) => s.stopUID === query.stopUID) : -1;
-        const stop = stopIndex >= 0 ? direction!.stops[stopIndex]! : null;
-        const result = trip && stop ? trip.stops[stopIndex] : undefined;
-        return (
-          <>
-            <div className="query">
-              <label>
-                {t.direction}
-                <select
-                  value={direction?.direction ?? ''}
-                  onChange={(e) => setQuery({ ...NO_QUERY, direction: e.target.value === '' ? null : Number(e.target.value) })}
-                >
-                  <option value="">{t.all}</option>
-                  {overview.directions.map((d) => (
-                    <option key={d.direction} value={d.direction}>
-                      {t.directionName(d.direction)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t.trip}
-                <select
-                  value={trip?.scheduled ?? ''}
-                  disabled={!direction}
-                  onChange={(e) => setQuery({ ...query, scheduled: e.target.value || null })}
-                >
-                  <option value="">{t.all}</option>
-                  {direction?.trips.map((t) => (
-                    <option key={t.scheduled} value={t.scheduled}>
-                      {t.scheduled}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t.stop}
-                <select value={stop?.stopUID ?? ''} disabled={!direction} onChange={(e) => setQuery({ ...query, stopUID: e.target.value || null })}>
-                  <option value="">{t.all}</option>
-                  {direction?.stops.map((s) => (
-                    <option key={s.stopUID} value={s.stopUID}>
-                      {t.stopName(s)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {(direction || trip || stop) && (
-                <button type="button" onClick={() => setQuery(NO_QUERY)}>
-                  {t.clear}
-                </button>
-              )}
-            </div>
-            {result !== undefined && (
-              <p className="result">
-                {t.resultLead(trip!.scheduled, t.stopName(stop!))}
-                {result ? (
-                  <>
-                    <strong>
-                      <Range stop={result} boarding={stop!.boarding} />
-                    </strong>
-                    <small>{t.paren(t.records(result.count))}</small>
-                    {stop!.boarding === 'board' && result.fromPrevious && (
-                      <small className="from-previous">
-                        {t.fromPrevious(result.fromPrevious.min, result.fromPrevious.max)}
-                        {t.paren(t.records(result.fromPrevious.count))}
-                      </small>
-                    )}
-                  </>
-                ) : (
-                  t.noRecords
-                )}
-              </p>
-            )}
-            {(direction ? [direction] : overview.directions).map((d) => (
-              <OverviewTable key={d.direction} direction={d} scheduled={trip?.scheduled ?? null} stopIndex={stopIndex >= 0 ? stopIndex : null} />
+      {(overview) => (
+        <>
+          <div className="details">
+            {(['fromPrevious', 'records'] as const).map((key) => (
+              <button key={key} type="button" aria-pressed={details[key]} onClick={() => toggle(key)}>
+                {t.details[key]}
+              </button>
             ))}
-            <ul className="notes">
-              {t.overviewNotes(overview.unmatched).map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
-          </>
-        );
-      }}
+          </div>
+          {overview.directions.map((d) => (
+            <section key={d.direction} hidden={d.direction !== direction}>
+              <OverviewTable direction={d} details={details} />
+            </section>
+          ))}
+          <ul className="notes">
+            {t.overviewNotes(overview.unmatched).map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+          <p className="raw-link">
+            <a href={PAGE_HASH.raw}>{t.rawLink}</a>
+          </p>
+        </>
+      )}
     </Loading>
   );
 }
 
-// One direction of the overview, narrowed to one trip and one stop when the query names them.
-function OverviewTable({ direction: d, scheduled, stopIndex }: { direction: OverviewDirection; scheduled: string | null; stopIndex: number | null }) {
-  const t = useText();
-  const cross = useCrosshair();
-  const columns = d.stops.map((s, k) => ({ stop: s, k })).filter(({ k }) => stopIndex === null || k === stopIndex);
+// A table that scrolls sideways in a box of its own, with its header row kept at the top of the window while the
+// table is in view. The box stops the header itself from sticking to the window: a sticky element sticks within its
+// nearest scroll box. So the header shown on top is a copy, laid over the real one before the box and kept to the
+// table's column widths and sideways scroll; the real one stays to size the columns.
+function ScrollTable({
+  className,
+  head,
+  children,
+  ...tableProps
+}: { className: string; head: ReactNode; children: ReactNode } & Omit<ComponentProps<'table'>, 'className' | 'children'>) {
+  const copyBox = useRef<HTMLDivElement>(null);
+  const tableBox = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const copyDiv = copyBox.current!;
+    const box = tableBox.current!;
+    const table = box.querySelector('table')!;
+    const copy = copyDiv.querySelector('table')!;
+    const cells = [...table.tHead!.rows[0]!.cells];
+    const fit = () => {
+      const copyCells = [...copy.tHead!.rows[0]!.cells];
+      cells.forEach((cell, i) => {
+        const width = `${cell.getBoundingClientRect().width}px`;
+        Object.assign(copyCells[i]!.style, { width, minWidth: width, maxWidth: width });
+      });
+      copy.style.width = `${table.getBoundingClientRect().width}px`;
+      copyDiv.style.marginBottom = `-${table.tHead!.getBoundingClientRect().height}px`;
+      copyDiv.dataset.fitted = '';
+      copyDiv.scrollLeft = box.scrollLeft;
+    };
+    fit();
+    // Column widths change with the window, the details shown, and a hidden direction being shown.
+    const observer = new ResizeObserver(fit);
+    for (const cell of [table, ...cells]) observer.observe(cell);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <section>
-      <h2>{t.directionName(d.direction)}</h2>
-      <div className="table-scroll">
-        <table className="trips" {...cross.table}>
-          <thead>
-            <tr>
-              <th {...cross.th(0)}>{t.scheduled}</th>
-              {columns.map(({ stop, k }) => (
-                <th key={stop.stopUID} {...cross.th(k + 1)}>
-                  {t.shortStopName(stop)}
-                  <small className="boarding">{t.boarding[stop.boarding]}</small>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {d.trips
-              .filter((t) => scheduled === null || t.scheduled === scheduled)
-              .map((trip) => (
-                <tr key={trip.scheduled}>
-                  <td {...cross.td(trip.scheduled, 0)}>{trip.scheduled}</td>
-                  {columns.map(({ stop: s, k }) => {
-                    const stop = trip.stops[k];
-                    return (
-                      <td key={s.stopUID} {...cross.td(trip.scheduled, k + 1)}>
-                        {stop ? (
-                          <>
-                            <Range stop={stop} boarding={s.boarding} />
-                            {s.boarding === 'board' && stop.fromPrevious && (
-                              <small className="count">{t.fromPreviousShort(stop.fromPrevious.min, stop.fromPrevious.max)}</small>
-                            )}
-                            <small className="count">{t.records(stop.count)}</small>
-                          </>
-                        ) : (
-                          <span className="missing">—</span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-          </tbody>
+    <div className="scroll-table">
+      <div className="header-copy" ref={copyBox} aria-hidden="true">
+        <table className={className}>{head}</table>
+      </div>
+      <div className="table-scroll" ref={tableBox} onScroll={() => (copyBox.current!.scrollLeft = tableBox.current!.scrollLeft)}>
+        <table className={className} {...tableProps}>
+          {head}
+          {children}
         </table>
       </div>
-    </section>
+    </div>
+  );
+}
+
+function OverviewTable({ direction: d, details }: { direction: OverviewDirection; details: Details }) {
+  const t = useText();
+  const cross = useCrosshair();
+  return (
+    <ScrollTable
+      className="trips overview"
+      {...cross.table}
+      head={
+        <thead>
+          <tr>
+            <th {...cross.th(0)}>{t.scheduled}</th>
+            {d.stops.map((stop, k) => (
+              <th key={stop.stopUID} {...cross.th(k + 1)}>
+                {t.shortStopName(stop)}
+                <small className="boarding">{t.boarding[stop.boarding]}</small>
+              </th>
+            ))}
+          </tr>
+        </thead>
+      }
+    >
+      <tbody>
+        {d.trips.map((trip) => (
+          <tr key={trip.scheduled}>
+            <td {...cross.td(trip.scheduled, 0)}>{trip.scheduled}</td>
+            {d.stops.map((s, k) => {
+              const stop = trip.stops[k];
+              return (
+                <td key={s.stopUID} {...cross.td(trip.scheduled, k + 1)}>
+                  {stop ? (
+                    <>
+                      <Range stop={stop} boarding={s.boarding} />
+                      {details.fromPrevious && s.boarding === 'board' && stop.fromPrevious && (
+                        <small className="count">{t.fromPrevious(stop.fromPrevious.min, stop.fromPrevious.max)}</small>
+                      )}
+                      {details.records && <small className="count">{t.records(stop.count)}</small>}
+                    </>
+                  ) : (
+                    <span className="missing">—</span>
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </ScrollTable>
   );
 }
 
@@ -390,6 +435,7 @@ function RawPage() {
     <Loading load={load}>
       {(raw) => (
         <>
+          <h2>{t.rawTab}</h2>
           {raw.directions.map((d) => (
             <RawTable key={d.direction} direction={d} />
           ))}
@@ -409,10 +455,12 @@ function RawTable({ direction: d }: { direction: RawTrips['directions'][number] 
   const cross = useCrosshair();
   return (
     <section>
-      <h2>{t.directionName(d.direction)}</h2>
+      <h3>{t.directionName(d.direction)}</h3>
       <p className="note">{t.tripsNewestFirst(d.trips.length)}</p>
-      <div className="table-scroll">
-        <table className="trips raw" {...cross.table}>
+      <ScrollTable
+        className="trips raw"
+        {...cross.table}
+        head={
           <thead>
             <tr>
               {t.rawColumns.map((name, col) => (
@@ -427,38 +475,39 @@ function RawTable({ direction: d }: { direction: RawTrips['directions'][number] 
               ))}
             </tr>
           </thead>
-          <tbody>
-            {d.trips.map((trip) => {
-              const row = `${trip.source}/${trip.date}/${trip.plate}/${trip.tripStart}`;
-              const fields = [shortDate(trip.date), trip.scheduled ?? '—', trip.tripStart ?? '—', trip.plate, trip.source === 'tdx' ? 'TDX' : 'App'];
-              return (
-                <tr key={row}>
-                  {fields.map((value, col) => (
-                    <td key={t.rawColumns[col]} {...cross.td(row, col)}>
-                      {value}
-                    </td>
-                  ))}
-                  {trip.stops.map((s, k) => (
-                    <td key={d.stops[k]!.stopUID} {...cross.td(row, t.rawColumns.length + k)}>
-                      {trip.source === 'app' ? (
-                        s.time ? <span>{s.time}</span> : <span className="missing">—</span>
-                      ) : (
-                        <>
-                          {s.arrival && <span>{s.arrival}</span>}
-                          {s.departure && <small className="departure">
-                              {t.departure} {s.departure}
-                            </small>}
-                          {!s.arrival && !s.departure && <span className="missing">—</span>}
-                        </>
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+        }
+      >
+        <tbody>
+          {d.trips.map((trip) => {
+            const row = `${trip.source}/${trip.date}/${trip.plate}/${trip.tripStart}`;
+            const fields = [shortDate(trip.date), trip.scheduled ?? '—', trip.tripStart ?? '—', trip.plate, trip.source === 'tdx' ? 'TDX' : 'App'];
+            return (
+              <tr key={row}>
+                {fields.map((value, col) => (
+                  <td key={t.rawColumns[col]} {...cross.td(row, col)}>
+                    {value}
+                  </td>
+                ))}
+                {trip.stops.map((s, k) => (
+                  <td key={d.stops[k]!.stopUID} {...cross.td(row, t.rawColumns.length + k)}>
+                    {trip.source === 'app' ? (
+                      s.time ? <span>{s.time}</span> : <span className="missing">—</span>
+                    ) : (
+                      <>
+                        {s.arrival && <span>{s.arrival}</span>}
+                        {s.departure && <small className="departure">
+                            {t.departure} {s.departure}
+                          </small>}
+                        {!s.arrival && !s.departure && <span className="missing">—</span>}
+                      </>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </ScrollTable>
     </section>
   );
 }

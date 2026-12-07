@@ -24,6 +24,13 @@
       content="大有巴士 1960 市府轉運站－桃園機場，每一班車在每一站的實際到站時間統計。非官方資料。"
     />
     <meta name="twitter:card" content="summary" />
+    <script>
+      // The theme the reader picked (see ThemeToggle in src/App.tsx), applied before the page is drawn.
+      try {
+        const theme = localStorage.getItem('theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

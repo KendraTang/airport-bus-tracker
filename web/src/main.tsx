@@ -14,7 +14,7 @@ const app = (
     <App lang={langOfPage(document.documentElement.lang)} />
   </StrictMode>
 );
-// The built page comes with the overview prerendered. On another page, or without prerendering (npm run dev), the app
-// renders from scratch, replacing whatever the page holds.
-if (siteData && pageFromHash() === 'overview') hydrateRoot(root, app);
+// The built page comes with the overview towards the airport prerendered. On another page, or without prerendering
+// (npm run dev), the app renders from scratch, replacing whatever the page holds.
+if (siteData && pageFromHash() === 0) hydrateRoot(root, app);
 else createRoot(root).render(app);

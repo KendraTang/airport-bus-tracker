@@ -18,11 +18,14 @@ export function langOfPage(htmlLang: string): Lang {
 
 export interface Text {
   title: string;
-  overviewTab: string;
+  // The overview has a tab for each direction; the raw records are linked from below it.
+  directionTab: (direction: number) => string;
   rawTab: string;
+  rawLink: string;
   updated: (time: string) => string;
   // A link to this language's page, shown on the other page and named in this language.
   languageName: string;
+  theme: { toDark: string; toLight: string };
   // Shown on the other language's page to readers whose browser prefers this language.
   hint: { text: string; action: string; dismiss: string };
   loading: string;
@@ -30,18 +33,10 @@ export interface Text {
   directionName: (direction: number) => string;
   stopName: (stop: Stop) => string;
   shortStopName: (stop: Stop) => string;
-  direction: string;
-  trip: string;
-  stop: string;
-  all: string;
-  clear: string;
-  resultLead: (scheduled: string, stopName: string) => string;
-  noRecords: string;
+  // Names of the switches for what the overview cells show besides the time range.
+  details: { fromPrevious: string; records: string };
   records: (count: number) => string;
-  paren: (text: string) => string;
   fromPrevious: (min: number, max: number) => string;
-  // The same, short enough for a table cell.
-  fromPreviousShort: (min: number, max: number) => string;
   boarding: Record<Stop['boarding'], string>;
   scheduled: string;
   overviewNotes: (unmatched: number) => string[];
@@ -53,34 +48,28 @@ export interface Text {
 
 const zh: Text = {
   title: '1960 機場巴士班次紀錄',
-  overviewTab: '班次概況',
+  directionTab: (direction) => (direction === 0 ? '往機場' : '往市府轉運站'),
   rawTab: '原始紀錄',
+  rawLink: '查看原始紀錄：每一班車在每一站的到站與離站時間',
   updated: (time) => `最後更新 ${time}`,
   languageName: '中文',
+  theme: { toDark: '切換為深色模式', toLight: '切換為淺色模式' },
   hint: { text: '這個網站有中文版。', action: '切換到中文', dismiss: '關閉' },
   loading: '載入中⋯',
   loadFailed: (message) => `資料載入失敗（${message}）`,
   directionName: (direction) => (direction === 0 ? '往機場' : '往市府轉運站'),
   stopName: (stop) => stop.name,
   shortStopName: (stop) => stop.name.replace('桃園機場', ''),
-  direction: '方向',
-  trip: '班次',
-  stop: '站名',
-  all: '全部',
-  clear: '清除',
-  resultLead: (scheduled, stopName) => `${scheduled} 班在${stopName}：`,
-  noRecords: '沒有紀錄',
+  details: { fromPrevious: '距前站時間', records: '筆數' },
   records: (count) => `${count} 筆`,
-  paren: (text) => `（${text}）`,
   fromPrevious: (min, max) => `距前站約 ${min === max ? min : `${min}～${max}`} 分鐘`,
-  fromPreviousShort: (min, max) => `距前站約 ${min === max ? min : `${min}～${max}`} 分鐘`,
   boarding: { board: '上車', alight: '下車' },
   scheduled: '表定',
   overviewNotes: (unmatched) => [
     '資料來自 TDX 公車動態的進出站事件（A2），由本專案自行收集，不含第三方 App 的抄錄紀錄。這不是官方資料。',
-    '每格是這班車在這一站出現過的時間範圍：從歷來最早的到站，到歷來最晚的離站；下方是這一站的紀錄筆數，每天最多一筆。時間捨去秒數。',
+    '每格是這班車在這一站出現過的時間範圍：從歷來最早的到站，到歷來最晚的離站。時間捨去秒數。打開表格上方的「筆數」，會在下方列出這一站的紀錄筆數，每天最多一筆。',
     '上車站最好在範圍開頭以前到站，下車站最晚在範圍結尾抵達，所以另一端以淡色顯示。',
-    '上車站的「距前站」是從前一站離站到這一站到站，歷來最短到最長的時間，以整分鐘往外取整：看到車子從前一站離站時，至少還有最短的那麼久。只計算兩個事件都有紀錄的日子，樣本通常比筆數少。',
+    '打開「距前站時間」，上車站會列出從前一站離站到這一站到站，歷來最短到最長的時間，以整分鐘往外取整：看到車子從前一站離站時，至少還有最短的那麼久。只計算兩個事件都有紀錄的日子，樣本通常比筆數少。',
     '起站的到站與發車事件都常漏記，所以起站另外納入 TDX 記錄的實際發車時間與表定時間；實際提早發車時，會顯示比表定更早的時間。',
     '某天漏記某一站時，以前後站推得範圍：車子到下一站之前一定先經過這一站，所以每站的最早時間不晚於後面各站，最晚時間不早於前面各站。',
     'TDX 每台車只保留最新的一筆事件，車輛通常在兩分鐘內離站，到站事件常在被查到之前就被離站事件取代。某天只記到其中一個時，以它代替另一個；以離站代替時，那天實際抵達得更早。',
@@ -90,7 +79,7 @@ const zh: Text = {
     '首班車幾乎每天都有紀錄；其他班次主要來自每 6 天一次的全天收集，筆數較少，最早與最晚時間也較不可靠。',
     '平日與假日合併計算。目前首班車在平日與週末沒有明顯差異；其他班次的週末全天資料只有一天，還無法比較。',
     '午夜後的時間以 24 時以上表示，例如 25:15 是隔天凌晨 01:15，仍算在前一天的班次。',
-    '查詢條件存在這個瀏覽器裡，下次開啟時沿用。',
+    '「距前站時間」與「筆數」的開關存在這個瀏覽器裡，下次開啟時沿用。',
   ],
   tripsNewestFirst: (count) => `共 ${count} 班，新的在前。`,
   rawColumns: ['日期', '表定', '發車', '車牌', '來源'],
@@ -106,34 +95,28 @@ const zh: Text = {
 
 const en: Text = {
   title: 'Airport Bus 1960 Trip Records',
-  overviewTab: 'Overview',
+  directionTab: (direction) => (direction === 0 ? 'To Taoyuan Airport' : 'To Taipei City Hall'),
   rawTab: 'Raw records',
+  rawLink: 'See the raw records: each trip’s arrival and departure at every stop',
   updated: (time) => `Updated ${time} (Taipei time)`,
   languageName: 'English',
+  theme: { toDark: 'Switch to dark mode', toLight: 'Switch to light mode' },
   hint: { text: 'This site is also available in English.', action: 'View in English', dismiss: 'Close' },
   loading: 'Loading…',
   loadFailed: (message) => `Could not load the data (${message})`,
   directionName: (direction) => (direction === 0 ? 'To Taoyuan Airport' : 'To Taipei City Hall Bus Station'),
   stopName: (stop) => stop.nameEn,
   shortStopName: (stop) => stop.nameEn.replace('Taiwan Taoyuan International Airport ', ''),
-  direction: 'Direction',
-  trip: 'Trip',
-  stop: 'Stop',
-  all: 'All',
-  clear: 'Clear',
-  resultLead: (scheduled, stopName) => `The ${scheduled} trip at ${stopName}: `,
-  noRecords: 'no records',
+  details: { fromPrevious: 'Time from previous stop', records: 'Record counts' },
   records: (count) => (count === 1 ? '1 record' : `${count} records`),
-  paren: (text) => ` (${text})`,
-  fromPrevious: (min, max) => `about ${min === max ? min : `${min}–${max}`} min from the previous stop`,
-  fromPreviousShort: (min, max) => `${min === max ? min : `${min}–${max}`} min from prev. stop`,
+  fromPrevious: (min, max) => `${min === max ? min : `${min}–${max}`} min from prev. stop`,
   boarding: { board: 'Pick-up', alight: 'Drop-off' },
   scheduled: 'Scheduled',
   overviewNotes: (unmatched) => [
     'Times come from the arrival and departure events (A2) of the TDX real-time bus data, collected by this project. Records copied from a third-party app are not included. This is not official data.',
-    'Each cell is the range of times this trip has been at the stop: from the earliest arrival to the latest departure on record. Below it is the number of records at the stop, at most one a day. Seconds are dropped.',
+    'Each cell is the range of times this trip has been at the stop: from the earliest arrival to the latest departure on record. Seconds are dropped. Turn on “Record counts” above the table to see the number of records at each stop, at most one a day.',
     'At a pick-up stop, be there before the start of the range; at a drop-off stop, the bus arrives by the end of it. The other end is faded.',
-    'At pick-up stops, the time from the previous stop is the shortest to the longest on record, from leaving the previous stop to arriving at this one, rounded outwards to whole minutes: once the bus leaves the previous stop, you have at least the shortest time. Only days with both events recorded count, so there are usually fewer of them than records.',
+    'Turn on “Time from previous stop” to see, at pick-up stops, the shortest to the longest time on record from leaving the previous stop to arriving at this one, rounded outwards to whole minutes: once the bus leaves the previous stop, you have at least the shortest time. Only days with both events recorded count, so there are usually fewer of them than records.',
     'Arrivals and departures at the first stop are often missed, so the first stop also takes in the start time recorded by TDX and the scheduled time. When a bus left early, the range starts before the scheduled time.',
     'When a stop was missed on some day, the range follows from the stops around it: a bus passes a stop before reaching the next, so no stop’s earliest time is later than a later stop’s, and no stop’s latest time is earlier than an earlier stop’s.',
     'TDX keeps only the latest event of each bus. Buses usually leave a stop within two minutes, so an arrival is often replaced by the departure before it is polled. On a day with only one of the two, it stands in for the other; when the departure stands in, the bus arrived earlier that day.',
@@ -143,7 +126,7 @@ const en: Text = {
     'The first trip is recorded almost every day. Other trips come mostly from the full-day collection every 6 days, so they have fewer records and less certain earliest and latest times.',
     'Weekdays and weekends are counted together. So far the first trip shows no clear difference between them; the other trips have only one weekend day on record, too few to compare.',
     'Times after midnight go past 24:00: 25:15 is 01:15 the next morning, still counted with the previous day’s trips.',
-    'Your query is kept in this browser for your next visit.',
+    'Which of the two switches are on is kept in this browser for your next visit.',
   ],
   tripsNewestFirst: (count) => `${count} trips, newest first.`,
   rawColumns: ['Date', 'Scheduled', 'Started', 'Plate', 'Source'],

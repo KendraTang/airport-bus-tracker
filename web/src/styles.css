@@ -1,27 +1,47 @@
 :root {
-  --bg: #ffffff;
-  --fg: #1d1d1f;
-  --muted: #6e6e73;
-  --line: #d2d2d7;
-  --error: #c0392b;
-  /* Table highlights. Opaque, so the sticky first column still hides the cells scrolled underneath. */
-  --cross: #f2f2f5;
-  --active: #e1e7f5;
-  color-scheme: light dark;
+  /* Earth tones: warm greys, with terracotta for what stands out. */
+  --bg: #fcfaf7;
+  --fg: #2b2621;
+  --muted: #7a7067;
+  --line: #ddd5ca;
+  --error: #b23a1e;
+  --accent: #9a5430;
+  /* Table backgrounds. Opaque, so the sticky first column still hides the cells scrolled underneath. */
+  --key: #f3eadf;
+  --cross: #f3efe9;
+  --active: #ebdfcf;
+  color-scheme: light;
   font-family: system-ui, -apple-system, 'PingFang TC', 'Noto Sans TC', sans-serif;
   line-height: 1.6;
 }
 
+/* The same dark colours twice: for the system setting, unless the reader picked light, and for the reader's pick. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c1c1e;
-    --fg: #f5f5f7;
-    --muted: #a1a1a6;
-    --line: #3a3a3c;
-    --error: #ff6b5e;
-    --cross: #29292c;
-    --active: #2f3545;
+  :root:not([data-theme='light']) {
+    --bg: #1f1c19;
+    --fg: #f2ede6;
+    --muted: #a99f94;
+    --line: #3e3832;
+    --error: #f0806a;
+    --accent: #dba67a;
+    --key: #2e2822;
+    --cross: #292521;
+    --active: #3a3029;
+    color-scheme: dark;
   }
+}
+
+:root[data-theme='dark'] {
+  --bg: #1f1c19;
+  --fg: #f2ede6;
+  --muted: #a99f94;
+  --line: #3e3832;
+  --error: #f0806a;
+  --accent: #dba67a;
+  --key: #2e2822;
+  --cross: #292521;
+  --active: #3a3029;
+  color-scheme: dark;
 }
 
 body {
@@ -30,15 +50,62 @@ body {
   color: var(--fg);
 }
 
+a {
+  color: var(--accent);
+}
+
+/* Theme and language, at the top right of the window. */
+header.tools {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 0;
+  font-size: 0.8125rem;
+}
+
+header.tools a {
+  color: var(--muted);
+}
+
+header.tools button.theme {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+header.tools button.theme[hidden] {
+  display: grid;
+  visibility: hidden;
+}
+
 main {
   max-width: 960px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 8px 16px 48px;
 }
 
 h1 {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 1.6rem;
+}
+
+p.updated {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+h3 {
+  margin: 24px 0 4px;
+  font-size: 1.05rem;
 }
 
 h2 {
@@ -66,6 +133,7 @@ nav {
 
 nav a {
   padding: 6px 0;
+  font-size: 1.0625rem;
   color: var(--muted);
   text-decoration: none;
   border-bottom: 2px solid transparent;
@@ -78,15 +146,31 @@ nav a[aria-current='page'] {
   border-bottom-color: var(--fg);
 }
 
-nav .updated {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
 .table-scroll {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+/* The copy of the header row kept at the top of the window (see ScrollTable in App.tsx). Shown once it has been fitted
+   to the table, which takes scripts. */
+.header-copy {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  overflow: hidden;
+}
+
+.header-copy:not([data-fitted]) {
+  display: none;
+}
+
+.header-copy table {
+  table-layout: fixed;
+}
+
+.header-copy th {
+  box-sizing: border-box;
+  background: var(--bg);
 }
 
 .trips {
@@ -149,10 +233,6 @@ small.departure {
   white-space: normal;
 }
 
-nav .language {
-  font-size: 0.75rem;
-}
-
 .language-hint {
   display: flex;
   flex-wrap: wrap;
@@ -180,10 +260,6 @@ nav .language {
   font-weight: 400;
 }
 
-.result small.from-previous {
-  display: block;
-}
-
 /* Keep the first column visible while the table scrolls sideways on narrow screens. */
 .trips th:first-child,
 .trips td:first-child {
@@ -192,6 +268,22 @@ nav .language {
   /* Above the cells scrolled underneath, whatever they contain. */
   z-index: 1;
   background: var(--bg);
+}
+
+/* The scheduled time of each trip, set apart from the times at the stops. */
+.trips.overview td:first-child {
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--key);
+}
+
+.raw-link {
+  margin: 16px 0 0;
+  font-size: 0.8125rem;
+}
+
+.raw-link a {
+  color: var(--muted);
 }
 
 .notes {
@@ -228,54 +320,35 @@ nav .language {
   background: var(--active);
 }
 
-.query {
+/* Switches for what the overview cells show besides the time range. */
+.details {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: 8px 16px;
-  margin: 16px 0 0;
+  gap: 8px;
+  margin: 16px 0 8px;
 }
 
-.query label {
-  display: grid;
-  gap: 2px;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.query select,
-.query button {
+.details button {
+  padding: 4px 12px;
   font: inherit;
-  font-size: 0.9375rem;
-  color: var(--fg);
+  font-size: 0.8125rem;
+  color: var(--muted);
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px 8px;
-  min-height: 32px;
-}
-
-.query select:disabled {
-  color: var(--muted);
-}
-
-.query button {
+  border-radius: 999px;
   cursor: pointer;
-  color: var(--muted);
 }
 
-.result {
-  margin: 16px 0 0;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+.details button::before {
+  content: '○ ';
 }
 
-.result strong {
-  font-size: 1.25rem;
-  font-variant-numeric: tabular-nums;
+.details button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--key);
+  border-color: var(--accent);
 }
 
-.result small {
-  color: var(--muted);
+.details button[aria-pressed='true']::before {
+  content: '● ';
 }
