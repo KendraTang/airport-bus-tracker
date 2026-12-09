@@ -288,6 +288,9 @@ function Range({ stop, boarding }: { stop: OverviewStop; boarding: Stop['boardin
   );
 }
 
+// The operator's page for route 1960, where the fares come from.
+const FARE_URL = 'https://www.airbus.com.tw/?section=59';
+
 // Both directions are rendered, the other one hidden, so the prerendered page holds every trip for search engines.
 function OverviewPage({ direction }: { direction: number }) {
   const t = useText();
@@ -316,6 +319,9 @@ function OverviewPage({ direction }: { direction: number }) {
               <OverviewTable direction={d} details={details} />
             </section>
           ))}
+          <p className="fare">
+            {t.fare.text} <a href={FARE_URL}>{t.fare.source}</a>
+          </p>
           <ul className="notes">
             {t.overviewNotes.map((note) => (
               <li key={note}>{note}</li>

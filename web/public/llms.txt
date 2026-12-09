@@ -7,6 +7,7 @@
 - Trips are named by their scheduled departure from the first stop. Each stop of a trip has the earliest arrival and the latest departure on record, the number of days recorded, and, where both events were recorded, the shortest and longest time from the previous stop.
 - Stops towards the airport: 市府轉運站 (Taipei City Hall Bus Station), 台北君悅酒店 (Grand Hyatt Taipei), 遠東國際飯店（遠企）(Far Eastern Plaza Hotel), 福華飯店 (Howard Plaza), 桃園機場第二航廈 (Terminal 2), 桃園機場第一航廈 (Terminal 1). Towards the city: Terminal 2, Terminal 1, 建國錦州街口 (Jianguo and Jinzhou Blocks), 捷運忠孝復興站 (MRT Zhongxiao Fuxing Station), 福華飯店, 捷運科技大樓站 (MRT Technology Building Station), 遠東國際飯店（遠企）, 台北君悅酒店, 市府轉運站.
 - Riders board at the first stops of each direction and alight at the rest: towards the airport, board at stops 1–4 and alight at Terminal 2 and Terminal 1; towards the city, board at Terminal 2 and Terminal 1 and alight at the rest.
+- Fares (full/half, from 大有巴士's route page, Dec 2026): 市府轉運站 NT$200/100, 君悅 NT$190/95, 遠東 and 福華 NT$175/85, to or from the airport. Electronic tickets are accepted; cash riders need exact change.
 
 ## Pages
 

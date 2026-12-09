@@ -39,6 +39,8 @@ export interface Text {
   fromPrevious: (min: number, max: number) => string;
   boarding: Record<Stop['boarding'], string>;
   scheduled: string;
+  // The fare and how to pay, from the operator's route page, shown below the overview.
+  fare: { text: string; source: string };
   overviewNotes: string[];
   tripsNewestFirst: (count: number) => string;
   rawColumns: string[];
@@ -65,6 +67,10 @@ const zh: Text = {
   fromPrevious: (min, max) => `距前站約 ${min === max ? min : `${min}～${max}`} 分鐘`,
   boarding: { board: '上車', alight: '下車' },
   scheduled: '表定',
+  fare: {
+    text: '票價（與桃園機場之間，全票／半票）：市府轉運站 200／100 元、君悅 190／95 元、遠東與福華 175／85 元。可刷電子票證；付現請自備零錢，恕不找零。',
+    source: '大有巴士官網（2026/12/9 查詢）',
+  },
   overviewNotes: [
     '資料由本專案從交通部 TDX 公車動態自行收集，不是官方資料，僅供參考。',
     '每格是這班車歷來在這一站的最早抵達時間與最晚離站時間。',
@@ -103,6 +109,10 @@ const en: Text = {
   fromPrevious: (min, max) => `${min === max ? min : `${min}–${max}`} min from prev. stop`,
   boarding: { board: 'Pick-up', alight: 'Drop-off' },
   scheduled: 'Scheduled',
+  fare: {
+    text: 'Fares to or from Taoyuan Airport (full / half): City Hall NT$200 / 100, Grand Hyatt NT$190 / 95, Far Eastern Plaza Hotel and Howard Plaza NT$175 / 85. Electronic tickets such as EasyCard are accepted; cash riders need exact change.',
+    source: 'Airbus (大有巴士), checked Dec 9, 2026',
+  },
   overviewNotes: [
     'Collected by this project from Taiwan’s TDX real-time bus data. Not official data; for reference only.',
     'Each cell shows the earliest arrival and the latest departure of this trip at the stop on record.',

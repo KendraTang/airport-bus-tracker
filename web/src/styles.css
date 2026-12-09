@@ -291,6 +291,15 @@ small.departure {
   color: var(--muted);
 }
 
+.fare {
+  margin: 24px 0 0;
+  font-size: 0.8125rem;
+}
+
+.fare a {
+  color: var(--muted);
+}
+
 .notes {
   margin: 32px 0 0;
   padding: 12px 0 0;
