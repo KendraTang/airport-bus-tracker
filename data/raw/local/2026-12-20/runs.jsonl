@@ -1,0 +1,1 @@
+{"source":"local","serviceDate":"2026-12-20","startedAt":"2026-12-20T04:40:00.877+08:00","endedAt":"2026-12-20T05:50:01.161+08:00","mode":"daily","polls":58,"failures":2,"stopReason":"arrived","target":{"plate":"KKC-1063","tripStartTime":"2026-12-20T04:43:02+08:00"},"arrival":{"reason":"arrived","gpsTime":"2026-12-20T05:49:42+08:00","eventType":1}}
