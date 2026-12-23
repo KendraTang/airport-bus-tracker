@@ -1,0 +1,1 @@
+{"source":"local","serviceDate":"2026-12-24","startedAt":"2026-12-24T04:40:01.153+08:00","endedAt":"2026-12-24T05:39:01.423+08:00","mode":"daily","polls":35,"failures":2,"stopReason":"arrived","target":{"plate":"KKB-2179","tripStartTime":"2026-12-24T04:41:25+08:00"},"arrival":{"reason":"arrived","gpsTime":"2026-12-24T05:38:11+08:00","eventType":1}}
