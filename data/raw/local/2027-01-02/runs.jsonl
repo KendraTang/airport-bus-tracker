@@ -1,0 +1,1 @@
+{"source":"local","serviceDate":"2027-01-02","startedAt":"2027-01-02T04:40:00.846+08:00","endedAt":"2027-01-02T05:38:01.128+08:00","mode":"daily","polls":34,"failures":0,"stopReason":"arrived","target":{"plate":"KKB-2187","tripStartTime":"2027-01-02T04:41:07+08:00"},"arrival":{"reason":"arrived","gpsTime":"2027-01-02T05:37:16+08:00","eventType":1}}
